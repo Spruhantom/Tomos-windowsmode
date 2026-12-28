@@ -1,0 +1,181 @@
+# TomOS Windows Mode — Development Roadmap
+
+**Product target:** a native Rust + GTK 4 Windows companion application for Linux, backed by QEMU/KVM and libvirt.
+
+**Status:** Planning baseline. All phases below are proposed; none of the future milestones should be treated as completed until their exit criteria are met.
+
+## Product principles
+
+- Rust owns VM management, host integration, provisioning logic and the reusable application core.
+- GTK 4 is the sole planned graphical interface. No Plasma widget or shell-specific widget is in scope.
+- Keep the core independent of GTK so the CLI, services and automated tests can reuse it.
+- Support Arch Linux, Fedora and NixOS from the beginning of packaging design.
+- Prefer secure, explicit user consent for shared folders, clipboard, USB and other host/guest integration.
+- Do not claim Windows application integration works until it has been tested against a real Windows guest.
+
+## Phase 0 — Scope and architecture
+
+**Goal:** agree the interfaces and responsibilities before building the GUI.
+
+Deliverables:
+- Define a Cargo workspace separating the VM core, GTK application, CLI and service/protocol components.
+- Decide the supported Windows editions and minimum host requirements (KVM, libvirt, storage and memory).
+- Document VM lifecycle states, error model, configuration format and state persistence.
+- Define the boundary between the unprivileged GTK process and any privileged host service.
+- Decide the guest communication protocol and RemoteApp/RDP strategy.
+- Mark the Plasma widget and QML prototype as deprecated; exclude them from the target architecture.
+
+Exit criteria:
+- Architecture and threat-model documents reviewed.
+- Core APIs and service boundary documented.
+- Arch, Fedora and NixOS dependency strategy agreed.
+
+## Phase 1 — Rust core hardening
+
+**Goal:** turn the current CLI prototype into a reliable reusable VM-management library.
+
+Deliverables:
+- Extract libvirt operations into a testable Rust library/API.
+- Add typed VM states, structured errors, timeouts and cancellation.
+- Implement reliable status refresh and detection of missing, stopped, paused and saved domains.
+- Handle concurrent or repeated lifecycle requests safely.
+- Add configuration for domain name, connection URI and resource settings.
+- Add integration tests using a disposable libvirt test environment where possible.
+
+Exit criteria:
+- Status, start, pause, resume, save and shutdown are covered by tests.
+- Failure cases return actionable errors and never report false success.
+- CLI continues to work using the shared core.
+
+## Phase 2 — GTK 4 companion MVP
+
+**Goal:** deliver a usable native desktop controller for an existing Windows VM.
+
+Deliverables:
+- Create the Rust GTK 4 application shell with navigation and a responsive dashboard.
+- Show VM status, basic CPU/memory/storage information and connection health.
+- Add start, pause, resume, save and shutdown actions with progress and clear feedback.
+- Add confirmation for disruptive operations and disable conflicting controls while actions run.
+- Add useful empty, loading, permission-denied and libvirt-unavailable states.
+- Add desktop entry, application icon and accessible keyboard navigation.
+
+Exit criteria:
+- A user can manage an already-defined VM entirely through the GTK app.
+- UI remains responsive during VM operations.
+- Core and UI tests pass on a supported GTK desktop.
+
+## Phase 3 — First-run setup and VM provisioning
+
+**Goal:** let users create and configure a Windows VM without manually writing libvirt XML.
+
+Deliverables:
+- Guided setup for storage location, disk size, CPU, memory and networking.
+- Detect host virtualisation capability and explain missing KVM/libvirt requirements.
+- Windows ISO selection, source validation and checksum verification.
+- Safe VM definition generation and installation launch.
+- Progress reporting, cancellation and recovery after interrupted setup.
+- VM configuration editor and repair path for an existing installation.
+
+Exit criteria:
+- Clean setup can create and boot a Windows VM on supported hardware.
+- Invalid or unsafe configurations are rejected with clear guidance.
+- Interrupted setup does not leave the VM in an unrecoverable state.
+
+## Phase 4 — Windows guest companion
+
+**Goal:** establish secure communication and capability negotiation between Linux host and Windows guest.
+
+Deliverables:
+- Define and document a versioned host/guest protocol.
+- Implement a Windows guest helper with authenticated pairing and least-privilege operation.
+- Add guest health, readiness and capability reporting.
+- Add secure application inventory discovery and launch requests.
+- Design update, uninstall and recovery behaviour for the guest helper.
+
+Exit criteria:
+- Host and guest authenticate each other and reject malformed or unauthorised requests.
+- Guest helper installs, starts, updates and uninstalls reliably.
+- Protocol compatibility is tested across supported Windows versions.
+
+## Phase 5 — Windows application integration
+
+**Goal:** launch Windows applications from Linux with a reliable fallback.
+
+Deliverables:
+- Implement application discovery, metadata, icons, search, categories and favourites.
+- Integrate RemoteApp/RDP application launch and window lifecycle handling.
+- Add Linux desktop launchers for discovered Windows applications.
+- Handle session reconnect, guest restart and unavailable applications.
+- Provide a full Windows desktop/session fallback where per-app forwarding is unavailable.
+
+Exit criteria:
+- Supported Windows applications can be launched from the GTK app and Linux desktop.
+- Window close, reconnect and guest shutdown behave predictably.
+- Fallback behaviour is clear and tested.
+
+## Phase 6 — Optional host/guest features
+
+**Goal:** add convenience features without weakening isolation.
+
+Deliverables:
+- User-controlled clipboard sharing.
+- Explicitly enabled shared folders and file transfer.
+- Optional USB and printer passthrough.
+- Camera/microphone support where technically supported.
+- Clear per-feature permissions, status and disable controls.
+
+Exit criteria:
+- Each feature can be independently enabled and disabled.
+- Permissions and isolation are tested.
+- No optional integration is silently enabled by default.
+
+## Phase 7 — Distribution packaging and release readiness
+
+**Goal:** ship repeatable packages for the three target distributions.
+
+Deliverables:
+- Arch Linux PKGBUILD with verified source checksums.
+- Fedora RPM spec with correct runtime/build dependencies and service integration.
+- Nix flake package and development shell with reproducible inputs.
+- Desktop entry, icons, polkit rules and service units where required.
+- Upgrade, uninstall and rollback documentation.
+- CI for formatting, tests, Clippy, package builds and static checks.
+
+Exit criteria:
+- Fresh install, upgrade and removal tested on Arch, Fedora and NixOS.
+- Package permissions and privileged operations reviewed.
+- No release blocker remains in the security or reliability checklist.
+
+## Phase 8 — Beta and stable release
+
+**Goal:** validate the complete experience with real hardware and users.
+
+Deliverables:
+- End-to-end tests with a real libvirt daemon and Windows guest.
+- Hardware compatibility matrix covering CPU virtualisation, storage and graphics paths.
+- Performance, suspend/resume, failure recovery and security testing.
+- User documentation, troubleshooting guide and known-limitations list.
+- Beta feedback cycle followed by release candidate and stable release.
+
+Exit criteria:
+- VM provisioning, lifecycle management and application integration pass real-hardware tests.
+- No unresolved critical/high severity security issues.
+- Arch, Fedora and NixOS release artifacts are reproducible and installable.
+
+## Suggested priority order
+
+1. Phase 0 — architecture and scope.
+2. Phase 1 — Rust core hardening.
+3. Phase 2 — GTK 4 companion MVP.
+4. Phase 3 — VM provisioning.
+5. Phase 4 — Windows guest companion.
+6. Phase 5 — RemoteApp and application integration.
+7. Phase 6 — optional features.
+8. Phase 7 — packaging and release readiness.
+9. Phase 8 — beta and stable release.
+
+Phases may overlap where interfaces are stable, but later phases must not be marked complete by documentation or mock UI alone.
+
+## Current baseline
+
+The existing implementation is an early Rust CLI that controls an already-defined libvirt domain. The GTK 4 application, provisioning workflow, Windows guest companion and RemoteApp integration remain planned work. The previous Plasma widget is out of scope. This roadmap is a planning document and does not itself start implementation or delivery.
