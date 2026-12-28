@@ -1,0 +1,10 @@
+[package]
+name = "winmode-libvirt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+winmode-core = { path = "../winmode-core" }
+virt = "=0.5.0"
