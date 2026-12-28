@@ -42,9 +42,10 @@ jobs:
             install: dnf install -y curl ca-certificates gcc make libvirt-devel pkgconf-pkg-config
     steps:
       - uses: actions/checkout@v4
-      - name: Validate runtime diagnostic scripts
+      - name: Validate runtime scripts
         run: |
           bash -n scripts/check-libvirt-runtime.sh
+          bash -n scripts/test-qemu-runtime.sh
           bash -n scripts/test-qemu-runtime.sh
       - name: Build and test in native distribution container
         run: |
