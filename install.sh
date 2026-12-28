@@ -19,8 +19,8 @@ ARCHIVE_URL="https://github.com/$REPO/archive/refs/heads/$REF.tar.gz"
 curl --fail --location --silent --show-error "$ARCHIVE_URL" -o "$TMP_DIR/source.tar.gz"
 tar -xzf "$TMP_DIR/source.tar.gz" -C "$TMP_DIR"
 
-SOURCE_DIR="$TMP_DIR/Tomos-windowsmode-$REF"
-[ -d "$SOURCE_DIR" ] || fail "Downloaded source archive did not contain the expected project directory."
+SOURCE_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d -name 'Tomos-windowsmode-*' -print -quit)"
+[ -n "$SOURCE_DIR" ] && [ -d "$SOURCE_DIR" ] || fail "Downloaded source archive did not contain the expected project directory."
 
 say "Building the current Rust CLI..."
 (
