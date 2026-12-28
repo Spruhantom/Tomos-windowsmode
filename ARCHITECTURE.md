@@ -57,7 +57,7 @@ Public states:
 A request is not proof of success. The core reports whether the backend accepted an operation; state is then refreshed and the UI distinguishes request acceptance from completed transition. Timeouts and uncertain outcomes are explicit. Reject or safely coalesce conflicting requests.
 
 ## 6. Configuration and persistence
-Use versioned per-user configuration. Store the libvirt URI, selected domain identity, UI preferences and references to VM settings. Never store secrets or guest pairing keys in plaintext configuration.
+Use versioned per-user TOML configuration parsed with Serde. Store the libvirt URI, selected domain identity, UI preferences and references to VM settings. Never store secrets or guest pairing keys in plaintext configuration. M1 must define defaults, validation and migration behaviour before persisting user settings.
 
 Initial defaults: qemu:///system and domain tomos-windows. Preserve TOMOS_WINMODE_DOMAIN as a CLI compatibility override. Reject invalid resource values and unsafe paths. Use standard per-user config/state directories and explicit schema migrations.
 
@@ -66,7 +66,7 @@ Core operations: status, start, pause, resume, managed save and graceful shutdow
 
 Typed errors must distinguish unavailable libvirt/client, permission denied, missing domain, invalid state, backend failure, timeout/cancellation and malformed backend response. User-facing errors should be actionable and sanitised. Do not log raw command output without redaction.
 
-M1 will evaluate a maintained Rust binding to libvirt's native API. The current virsh adapter is transitional and must sit behind a backend interface. Use argument arrays, never shell interpolation.
+M1's preferred native backend is the official libvirt Rust binding crate, `virt` (libvirt/libvirt-rust), currently surfaced at version 0.5.0. It requires the system libvirt development headers/libraries at build time. M1 must verify builds on Arch, Fedora and NixOS and test connection, domain lookup, lifecycle calls and error mapping before the dependency is considered locked. Keep the backend behind a narrow trait so the CLI and core tests do not depend on libvirt internals. The existing virsh implementation is a temporary compatibility adapter only; do not add shell interpolation.
 
 ## 8. GRUB-selected appliance boot flow
 1. GRUB selects the TomOS kernel/initramfs and passes a dedicated boot-mode kernel parameter.
@@ -91,7 +91,7 @@ Keep the core free of distribution-specific paths and assumptions. Maintain sepa
 ## 11. Decisions and deferred decisions
 Locked: Rust core + GTK 4 + diagnostic CLI; QEMU/KVM + libvirt; Arch/Fedora/NixOS; no Plasma widget; unprivileged UI/CLI; GRUB selects Linux boot mode and QEMU starts after Linux; existing VM disk image remains a virtual disk; optional integrations require explicit consent.
 
-Deferred for technical spikes: exact Rust libvirt binding and minimum version; minimum hardware and Windows editions; guest transport/pairing/key lifecycle; RDP client and RemoteApp compatibility; fullscreen graphics path; config format/migrations.
+Deferred for technical spikes: minimum hardware and Windows editions; guest transport/pairing/key lifecycle; RDP client and RemoteApp compatibility; fullscreen graphics path; exact configuration migration policy. The `virt` 0.5.0 crate is the preferred M1 native-backend candidate, pending successful cross-distribution build and integration tests.
 
 ## 12. M0 exit checklist
 - [x] Product scope and GTK 4 direction documented.
