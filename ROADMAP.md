@@ -2,7 +2,7 @@
 
 **Product target:** a native Rust + GTK 4 Windows companion application for Linux, backed by QEMU/KVM and libvirt, with an optional TomOS GRUB entry for a direct-to-Windows appliance-style boot.
 
-**Status:** M0 architecture and threat-model baseline drafted; awaiting review and implementation-spike confirmation. M0 is not yet complete. Later milestones remain planned.
+**Status:** M0 architecture and threat-model baseline drafted; awaiting review and implementation-spike confirmation. M0 is not yet complete. M1 core, cross-distro build validation and disposable QEMU/KVM smoke-test harness are merged; real-host acceptance remains outstanding. M2 presentation-model foundation is now in development; the GTK application shell is not yet implemented.
 
 ## Delivery milestones
 
@@ -24,7 +24,7 @@ Development will be tracked through milestone releases rather than treating ever
 
 - **M0:** architecture, security boundary, supported distributions and GRUB/QEMU boot flow are documented and reviewed. Drafts: [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md). Review and technical confirmation remain open.
 - **M1:** lifecycle operations and failure cases are tested; CLI uses the shared Rust core. See [M1_IMPLEMENTATION.md](M1_IMPLEMENTATION.md) for API, dependency, test and acceptance specifications.
-- **M2:** a user can manage an existing VM from GTK 4; UI stays responsive and reports failures accurately.
+- **M2:** a user can manage an existing VM from GTK 4; UI stays responsive and reports failures accurately. The GTK-independent presentation model is in place; GTK shell and worker integration remain outstanding.
 - **M3:** a clean setup provisions a bootable VM; interrupted setup can be recovered safely.
 - **M4:** the GRUB-selected mode boots the TomOS host, starts the configured VM, attaches its existing disk-image file as a virtual drive and reaches fullscreen Windows. Normal boot and recovery remain available.
 - **M5:** host and guest authenticate, reject unauthorised requests and pass compatibility tests.
@@ -244,4 +244,4 @@ Phases may overlap where interfaces are stable, but later phases must not be mar
 
 ## Current baseline
 
-The M1 branch now contains a three-crate Rust workspace: shared VM core, native libvirt adapter and diagnostic CLI. Ubuntu CI formatting, tests, Clippy and release build pass; an isolated test-driver status integration test is included. Arch, Fedora and NixOS build validation, disposable real-daemon tests and minimum hardware/Windows edition decisions remain open. The GTK 4 application, provisioning workflow, Windows guest companion, RemoteApp integration and GRUB boot mode remain planned work. The previous Plasma widget is out of scope.
+The main branch contains a Rust workspace with shared VM core, native libvirt adapter, diagnostic CLI and a GTK-independent M2 presentation model. Ubuntu CI formatting, tests, Clippy and release build pass; Arch, Fedora and NixOS package-build validation pass. The disposable QEMU/KVM lifecycle harness is merged but still needs execution on real supported hosts. Minimum hardware/Windows edition decisions and M0 review remain open. The GTK 4 application shell, provisioning workflow, Windows guest companion, RemoteApp integration and GRUB boot mode remain planned work. The previous Plasma widget is out of scope.
