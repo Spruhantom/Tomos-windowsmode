@@ -43,8 +43,7 @@ jobs:
             -w /work \
             "${{ matrix.image }}" \
             bash -lc '${{ matrix.install }} &&
-              cargo generate-lockfile &&
-              git diff --exit-code -- Cargo.lock &&
+              cargo metadata --locked --format-version 1 >/dev/null &&
               cargo fmt --all -- --check &&
               cargo test --workspace --locked &&
               cargo clippy --workspace --all-targets --locked -- -D warnings &&
