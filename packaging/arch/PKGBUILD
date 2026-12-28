@@ -11,12 +11,12 @@ source=("tomos-winmode-${pkgver}.tar.gz::https://github.com/Spruhantom/Tomos-win
 sha256sums=('SKIP')
 
 build() {
-  cd "${srcdir}/TomOS-windowsmode-${pkgver}"
+  cd "${srcdir}/Tomos-windowsmode-${pkgver}"
   cargo build --release --locked
 }
 
 package() {
-  cd "${srcdir}/TomOS-windowsmode-${pkgver}"
+  cd "${srcdir}/Tomos-windowsmode-${pkgver}"
   install -Dm755 target/release/tomos-winmode "${pkgdir}/usr/bin/tomos-winmode"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
