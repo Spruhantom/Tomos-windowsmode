@@ -33,7 +33,7 @@ jobs:
             install: pacman -Syu --noconfirm curl ca-certificates libvirt pkgconf
           - distro: Fedora
             image: fedora:latest
-            install: dnf install -y curl ca-certificates libvirt-devel pkgconf-pkg-config
+            install: dnf install -y curl ca-certificates gcc make libvirt-devel pkgconf-pkg-config
     steps:
       - uses: actions/checkout@v4
       - name: Build and test in native distribution container
