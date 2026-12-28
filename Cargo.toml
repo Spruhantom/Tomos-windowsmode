@@ -1,13 +1,12 @@
-[package]
-name = "tomos-winmode"
-version = "0.1.0"
+[workspace]
+resolver = "2"
+members = ["crates/winmode-core", "crates/winmode-libvirt", "crates/winmode-cli"]
+
+[workspace.package]
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "TomOS Windows Mode VM manager for Linux"
-
-[[bin]]
-name = "tomos-winmode"
-path = "src/main.rs"
+rust-version = "1.75"
 
 [profile.release]
 lto = true
