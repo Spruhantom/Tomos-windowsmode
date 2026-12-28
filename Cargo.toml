@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/winmode-core", "crates/winmode-libvirt", "crates/winmode-cli"]
+members = ["crates/winmode-core", "crates/winmode-libvirt", "crates/winmode-cli", "crates/winmode-ui-model"]
 
 [workspace.package]
 version = "0.2.0"
