@@ -169,7 +169,7 @@ impl VmController {
         }
     }
 
-    pub fn refresh(&self) -> Result<(), ControllerUnavailable> {
+    pub fn refresh(&self) -> Result<(), ControllerError> {
         self.send(ControllerCommand::Refresh)
     }
 
