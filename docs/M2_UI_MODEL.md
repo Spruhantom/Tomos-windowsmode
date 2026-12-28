@@ -12,6 +12,9 @@ complete.
 - Disable lifecycle controls while an operation is in progress.
 - Provide stable state labels and a MiB display helper.
 - Represent loading, ready, missing-domain and unavailable-backend states.
+- Derive a separate connection summary (`Checking connection`, `Connected`,
+  `VM not found` or `Connection unavailable`) so the dashboard can render a
+  consistent connection indicator without parsing error strings.
 
 ## Background controller
 
@@ -59,14 +62,14 @@ refreshed snapshot as the source of truth for lifecycle state.
 ## Validation
 
 Unit tests cover all VM states, busy-state disabling, action lookup, memory
-display conversion and error presentation. Worker tests cover the initial
+display conversion, error presentation and connection-state mapping. Worker tests cover the initial
 snapshot, operation start/completion events, refreshed state and invalid
 actions. The PR's Rust checks and Linux platform build workflows passed for
 the merged commit.
 
 ## Next M2 work
 
-1. Add the GTK 4 application shell, navigation and dashboard widgets.
+1. Add the GTK 4 application shell, navigation and dashboard widgets, using the typed connection summary for its status indicator.
 2. Add a GLib main-context adapter to consume controller events without blocking the UI thread.
 3. Connect lifecycle buttons to worker commands and present progress/errors.
 4. Add CPU, memory, storage and connection-health presentation where the backend exposes reliable data.
