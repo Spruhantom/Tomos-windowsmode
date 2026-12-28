@@ -15,6 +15,18 @@ The project is currently an early Rust CLI prototype. The GTK desktop applicatio
 
 > GRUB does not boot a QCOW2/raw VM image itself. Linux and KVM/QEMU must start first; QEMU then attaches the image to the guest. This mode provides an appliance-like direct-to-Windows experience while retaining the VM disk image and virtual hardware.
 
+## Install (Arch Linux, Fedora and NixOS)
+
+The current installer builds the Rust CLI from this branch and installs it to `~/.local/bin` without requiring root privileges:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Spruhantom/Tomos-windowsmode/upstream/wildos-winmode-extraction/install.sh | bash
+```
+
+Requirements: `curl`, `tar` and an installed Rust toolchain with Cargo. The installer does not install system packages or configure libvirt; runtime VM control requires `virsh` and permission to access `qemu:///system`. On NixOS, ensure the Rust toolchain and libvirt client are available through your system configuration or development environment. Review `install.sh` before piping it into a shell if you prefer to inspect installer scripts first.
+
+This installs the **current CLI prototype only**. It does not install the future GTK 4 app, provision Windows, configure GRUB or enable the planned fullscreen VM boot mode.
+
 ## Current implementation
 
 The existing Rust CLI manages an already-defined libvirt domain through the `virsh` client.
