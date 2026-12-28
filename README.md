@@ -70,7 +70,7 @@ Development is tracked through milestone IDs M0–M8. Each milestone has a demon
 | **M7 — Feature-complete packages** | Optional integrations and validated Arch/Fedora/NixOS packaging |
 | **M8 — Stable release** | Real-hardware validation, security review and stable release |
 
-See [ROADMAP.md](ROADMAP.md) for deliverables and acceptance criteria, and [PORTING.md](PORTING.md) for the technical architecture and implementation plan.
+See [ROADMAP.md](ROADMAP.md) for deliverables and acceptance criteria, [ARCHITECTURE.md](ARCHITECTURE.md) for the system design, [SECURITY.md](SECURITY.md) for the initial threat model, and [PORTING.md](PORTING.md) for the implementation plan.
 
 ## Packaging status
 
