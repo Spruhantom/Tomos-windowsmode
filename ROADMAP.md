@@ -2,7 +2,7 @@
 
 **Product target:** a native Rust + GTK 4 Windows companion application for Linux, backed by QEMU/KVM and libvirt, with an optional TomOS GRUB entry for a direct-to-Windows appliance-style boot.
 
-**Status:** Planning baseline. All phases below are proposed; none of the future milestones should be treated as completed until their exit criteria are met.
+**Status:** M0 architecture and threat-model baseline drafted; awaiting review and implementation-spike confirmation. M0 is not yet complete. Later milestones remain planned.
 
 ## Delivery milestones
 
@@ -22,7 +22,7 @@ Development will be tracked through milestone releases rather than treating ever
 
 ### Milestone acceptance gates
 
-- **M0:** architecture, security boundary, supported distributions and GRUB/QEMU boot flow are documented and reviewed.
+- **M0:** architecture, security boundary, supported distributions and GRUB/QEMU boot flow are documented and reviewed. Drafts: [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md). Review and technical confirmation remain open.
 - **M1:** lifecycle operations and failure cases are tested; CLI uses the shared Rust core.
 - **M2:** a user can manage an existing VM from GTK 4; UI stays responsive and reports failures accurately.
 - **M3:** a clean setup provisions a bootable VM; interrupted setup can be recovered safely.
@@ -33,6 +33,13 @@ Development will be tracked through milestone releases rather than treating ever
 - **M8:** end-to-end real-hardware tests pass and no critical/high security issue remains open.
 
 **Tracking rule:** use milestone IDs (M0–M8) in issues, pull requests, release notes and progress reports. Keep each milestone's work split into small, reviewable tasks. Do not start a later milestone's dependent work until the earlier milestone's acceptance gate is met, unless the dependency is explicitly documented.
+
+## M0 architecture documents
+
+- [System architecture and decisions](ARCHITECTURE.md)
+- [Security and threat model](SECURITY.md)
+
+These documents establish the design baseline; their review sign-off and M1 feasibility spikes are still required before M0 can be closed.
 
 ## Product principles
 
