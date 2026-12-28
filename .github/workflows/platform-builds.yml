@@ -17,6 +17,9 @@ on:
       - "Cargo.lock"
       - "crates/**"
       - "flake.nix"
+      - "scripts/**"
+      - "docs/**"
+      - "M1_IMPLEMENTATION.md"
       - ".github/workflows/platform-builds.yml"
   workflow_dispatch:
 
@@ -39,8 +42,23 @@ jobs:
             install: dnf install -y curl ca-certificates gcc make libvirt-devel pkgconf-pkg-config
     steps:
       - uses: actions/checkout@v4
-      - name: Validate runtime diagnostic script syntax
-        run: bash -n scripts/check-libvirt-runtime.sh
+      - name: Validate runtime scripts
+        run: |
+          bash -n scripts/check-libvirt-runtime.sh
+          bash -n scripts/test-qemu-runtime.sh
+          if TOMOS_WINMODE_TEST_URI=qemu:///system bash scripts/test-qemu-runtime.sh; then
+            echo "QEMU test unexpectedly ran without explicit opt-in" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+          if TOMOS_WINMODE_ENABLE_QEMU_TEST=YES TOMOS_WINMODE_TEST_URI=test:///default bash scripts/test-qemu-runtime.sh; then
+            echo "QEMU test unexpectedly accepted a non-QEMU URI" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+          bash -n scripts/test-qemu-runtime.sh
       - name: Build and test in native distribution container
         run: |
           docker run --rm \
