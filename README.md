@@ -2,13 +2,14 @@
 
 TomOS Windows Mode is a native **Rust + GTK 4** companion for managing a Windows VM on Linux using **QEMU/KVM and libvirt**.
 
-The M1 workspace now separates a reusable VM lifecycle core, native libvirt adapter and diagnostic CLI. GTK, VM provisioning, GRUB appliance boot and Windows guest/application integration remain later milestones.
+The workspace separates a reusable VM lifecycle core, native libvirt adapter, diagnostic CLI and GTK-independent dashboard presentation model. The GTK application shell, VM provisioning, GRUB appliance boot and Windows guest/application integration remain in development or later milestones.
 
 ## Workspace
 
 - `crates/winmode-core`: backend-neutral VM states, typed errors and lifecycle validation.
 - `crates/winmode-libvirt`: native libvirt adapter using the `virt` Rust bindings.
 - `crates/winmode-cli`: diagnostic `tomos-winmode` executable.
+- `crates/winmode-ui-model`: GTK-independent dashboard snapshots and lifecycle-control availability for the M2 desktop app.
 
 The CLI and future GTK app run unprivileged. VM permissions are delegated to libvirt/polkit; no root shell helper is provided.
 
