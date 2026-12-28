@@ -101,7 +101,43 @@ pub enum DashboardState {
     Missing { domain: String },
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConnectionState {
+    Checking,
+    Connected,
+    DomainMissing { domain: String },
+    Unavailable { message: String },
+}
+
+impl ConnectionState {
+    pub const fn label(&self) -> &'static str {
+        match self {
+            Self::Checking => "Checking connection",
+            Self::Connected => "Connected",
+            Self::DomainMissing { .. } => "VM not found",
+            Self::Unavailable { .. } => "Connection unavailable",
+        }
+    }
+
+    pub const fn is_connected(&self) -> bool {
+        matches!(self, Self::Connected)
+    }
+}
+
 impl DashboardState {
+    pub fn connection_state(&self) -> ConnectionState {
+        match self {
+            Self::Loading => ConnectionState::Checking,
+            Self::Ready(_) => ConnectionState::Connected,
+            Self::Missing { domain } => ConnectionState::DomainMissing {
+                domain: domain.clone(),
+            },
+            Self::Unavailable { message } => ConnectionState::Unavailable {
+                message: message.clone(),
+            },
+        }
+    }
+
     pub fn from_result(result: Result<VmStatus, impl std::fmt::Display>) -> Self {
         match result {
             Ok(status) if status.state == VmState::Missing => Self::Missing {
@@ -281,6 +317,34 @@ fn worker_loop<B: VmBackend>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn connection_state_distinguishes_loading_missing_and_errors() {
+        assert_eq!(
+            DashboardState::Loading.connection_state(),
+            ConnectionState::Checking
+        );
+        assert_eq!(
+            DashboardState::Missing {
+                domain: "tomos-windows".into()
+            }
+            .connection_state(),
+            ConnectionState::DomainMissing {
+                domain: "tomos-windows".into()
+            }
+        );
+        assert_eq!(
+            DashboardState::Unavailable {
+                message: "permission denied".into()
+            }
+            .connection_state(),
+            ConnectionState::Unavailable {
+                message: "permission denied".into()
+            }
+        );
+        assert!(ConnectionState::Connected.is_connected());
+        assert!(!ConnectionState::Checking.is_connected());
+    }
 
     #[test]
     fn controls_follow_lifecycle_state() {
