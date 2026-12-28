@@ -34,22 +34,21 @@ jobs:
           - distro: Fedora
             image: fedora:latest
             install: dnf install -y rust cargo libvirt-devel pkgconf-pkg-config
-    container:
-      image: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install toolchain and native dependencies
-        run: ${{ matrix.install }}
-      - name: Verify lockfile
-        run: cargo generate-lockfile && git diff --exit-code -- Cargo.lock
-      - name: Format
-        run: cargo fmt --all -- --check
-      - name: Test
-        run: cargo test --workspace --locked
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Release build
-        run: cargo build -p winmode-cli --release --locked
+      - name: Build and test in native distribution container
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work \
+            "${{ matrix.image }}" \
+            bash -lc '${{ matrix.install }} &&
+              cargo generate-lockfile &&
+              git diff --exit-code -- Cargo.lock &&
+              cargo fmt --all -- --check &&
+              cargo test --workspace --locked &&
+              cargo clippy --workspace --all-targets --locked -- -D warnings &&
+              cargo build -p winmode-cli --release --locked'
 
   nix-flake:
     name: Nix flake package build
@@ -60,6 +59,6 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Evaluate flake
-        run: nix flake check --no-write-lock-file
+        run: nix flake check
       - name: Build CLI package
-        run: nix build .#default --no-write-lock-file
+        run: nix build .#default
