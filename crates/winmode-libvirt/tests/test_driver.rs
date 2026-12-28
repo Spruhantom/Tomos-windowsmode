@@ -1,5 +1,5 @@
-use virt::{connect::Connect, sys};
-use winmode_core::{VmAction, VmBackend, VmManager, VmState};
+use virt::connect::Connect;
+use winmode_core::{VmAction, VmManager, VmState};
 use winmode_libvirt::LibvirtBackend;
 
 #[test]
