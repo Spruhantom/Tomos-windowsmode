@@ -94,9 +94,9 @@ pub enum DashboardState {
 impl DashboardState {
     pub fn from_result(result: Result<VmStatus, impl std::fmt::Display>) -> Self {
         match result {
-            Ok(status) if status.state == VmState::Missing => {
-                Self::Missing { domain: status.domain }
-            }
+            Ok(status) if status.state == VmState::Missing => Self::Missing {
+                domain: status.domain,
+            },
             Ok(status) => Self::Ready(status.into()),
             Err(error) => Self::Unavailable {
                 message: error.to_string(),
@@ -180,9 +180,7 @@ mod tests {
 
     #[test]
     fn result_maps_errors_to_an_actionable_unavailable_state() {
-        let state = DashboardState::from_result(
-            Err::<VmStatus, _>("permission denied by libvirt"),
-        );
+        let state = DashboardState::from_result(Err::<VmStatus, _>("permission denied by libvirt"));
         assert_eq!(
             state,
             DashboardState::Unavailable {
