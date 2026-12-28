@@ -244,4 +244,4 @@ Phases may overlap where interfaces are stable, but later phases must not be mar
 
 ## Current baseline
 
-The existing implementation is an early Rust CLI that controls an already-defined libvirt domain. The GTK 4 application, provisioning workflow, Windows guest companion, RemoteApp integration and GRUB boot mode remain planned work. The previous Plasma widget is out of scope. This roadmap is a planning document and does not itself start implementation or delivery.
+The M1 branch now contains a three-crate Rust workspace: shared VM core, native libvirt adapter and diagnostic CLI. Ubuntu CI formatting, tests, Clippy and release build pass; an isolated test-driver status integration test is included. Arch, Fedora and NixOS build validation, disposable real-daemon tests and minimum hardware/Windows edition decisions remain open. The GTK 4 application, provisioning workflow, Windows guest companion, RemoteApp integration and GRUB boot mode remain planned work. The previous Plasma widget is out of scope.

@@ -2,35 +2,27 @@ name: Rust checks
 
 on:
   push:
-    paths:
-      - "src/**"
-      - "crates/**"
-      - "apps/**"
-      - "tests/**"
-      - "build.rs"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/**"
+    paths: ["src/**", "crates/**", "apps/**", "tests/**", "build.rs", "Cargo.toml", "Cargo.lock", ".github/workflows/**"]
   pull_request:
-    paths:
-      - "src/**"
-      - "crates/**"
-      - "apps/**"
-      - "tests/**"
-      - "build.rs"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/**"
+    paths: ["src/**", "crates/**", "apps/**", "tests/**", "build.rs", "Cargo.toml", "Cargo.lock", ".github/workflows/**"]
 
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install libvirt development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libvirt-dev libvirt-clients pkg-config
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - name: Verify Cargo.lock is up to date
+        run: |
+          cargo generate-lockfile
+          git diff --exit-code -- Cargo.lock
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo build --workspace --release --locked
+      - run: cargo build -p winmode-cli --release --locked
