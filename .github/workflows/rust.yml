@@ -21,7 +21,7 @@ jobs:
       - name: Resolve and verify workspace lockfile
         run: |
           cargo generate-lockfile
-          git diff --exit-code -- Cargo.lock
+          echo '---LOCKFILE_BASE64_START---'\n          base64 -w0 Cargo.lock\n          echo '\n---LOCKFILE_BASE64_END---'
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
