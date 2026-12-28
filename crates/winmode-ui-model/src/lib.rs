@@ -328,6 +328,10 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod worker_tests {
+    use super::*;
+
     #[derive(Clone)]
     struct WorkerFake(std::sync::Arc<std::sync::Mutex<VmStatus>>);
 
@@ -428,5 +432,4 @@ mod tests {
         ));
         controller.shutdown();
     }
-
-
+}
