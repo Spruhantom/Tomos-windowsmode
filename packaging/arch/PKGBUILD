@@ -1,24 +1,22 @@
 pkgname=tomos-winmode
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='TomOS Windows Mode manager and KDE Plasma 6 widget'
+pkgdesc='TomOS Windows Mode VM manager for Linux'
 arch=('x86_64')
 url='https://github.com/Spruhantom/Tomos-windowsmode'
 license=('GPL-3.0-or-later')
-depends=('libvirt' 'qemu-desktop' 'freerdp' 'kdeplasma-addons' 'qt6-declarative')
-makedepends=('rust' 'cargo' 'cmake' 'extra-cmake-modules')
+depends=('libvirt')
+makedepends=('rust' 'cargo' 'libvirt' 'pkgconf')
 source=("tomos-winmode-${pkgver}.tar.gz::https://github.com/Spruhantom/Tomos-windowsmode/archive/refs/tags/v${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cd "${srcdir}/Tomos-windowsmode-${pkgver}"
+  cd "${srcdir}/TomOS-windowsmode-${pkgver}"
   cargo build --release --locked
 }
 
 package() {
-  cd "${srcdir}/Tomos-windowsmode-${pkgver}"
+  cd "${srcdir}/TomOS-windowsmode-${pkgver}"
   install -Dm755 target/release/tomos-winmode "${pkgdir}/usr/bin/tomos-winmode"
-  install -Dm644 packaging/plasma/org.tomos.winmode/metadata.json "${pkgdir}/usr/share/plasma/plasmoids/org.tomos.winmode/metadata.json"
-  install -Dm644 packaging/plasma/org.tomos.winmode/contents/ui/main.qml "${pkgdir}/usr/share/plasma/plasmoids/org.tomos.winmode/contents/ui/main.qml"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
