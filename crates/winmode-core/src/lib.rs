@@ -1,14 +1,31 @@
 use std::sync::Mutex;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VmState { Unknown, Defined, Starting, Running, Paused, Saving, Saved, ShuttingDown, Crashed, Missing }
+pub enum VmState {
+    Unknown,
+    Defined,
+    Starting,
+    Running,
+    Paused,
+    Saving,
+    Saved,
+    ShuttingDown,
+    Crashed,
+    Missing,
+}
 
 impl VmState {
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Unknown => "unknown", Self::Defined => "defined", Self::Starting => "starting",
-            Self::Running => "running", Self::Paused => "paused", Self::Saving => "saving",
-            Self::Saved => "saved", Self::ShuttingDown => "shutting_down", Self::Crashed => "crashed",
+            Self::Unknown => "unknown",
+            Self::Defined => "defined",
+            Self::Starting => "starting",
+            Self::Running => "running",
+            Self::Paused => "paused",
+            Self::Saving => "saving",
+            Self::Saved => "saved",
+            Self::ShuttingDown => "shutting_down",
+            Self::Crashed => "crashed",
             Self::Missing => "missing",
         }
     }
@@ -23,20 +40,38 @@ pub struct VmStatus {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VmAction { Start, Pause, Resume, Save, Shutdown }
+pub enum VmAction {
+    Start,
+    Pause,
+    Resume,
+    Save,
+    Shutdown,
+}
 
 impl VmAction {
     pub const fn as_str(self) -> &'static str {
-        match self { Self::Start => "start", Self::Pause => "pause", Self::Resume => "resume", Self::Save => "save", Self::Shutdown => "shutdown" }
+        match self {
+            Self::Start => "start",
+            Self::Pause => "pause",
+            Self::Resume => "resume",
+            Self::Save => "save",
+            Self::Shutdown => "shutdown",
+        }
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VmError {
-    ConfigurationInvalid(String), LibvirtUnavailable(String), PermissionDenied(String),
-    DomainNotFound(String), InvalidState { action: VmAction, state: VmState },
-    OperationRejected(String), OperationTimedOut(String), OperationCancelled(String),
-    BackendFailure(String), UnexpectedBackendResponse(String),
+    ConfigurationInvalid(String),
+    LibvirtUnavailable(String),
+    PermissionDenied(String),
+    DomainNotFound(String),
+    InvalidState { action: VmAction, state: VmState },
+    OperationRejected(String),
+    OperationTimedOut(String),
+    OperationCancelled(String),
+    BackendFailure(String),
+    UnexpectedBackendResponse(String),
 }
 
 impl std::fmt::Display for VmError {
@@ -46,7 +81,12 @@ impl std::fmt::Display for VmError {
             Self::LibvirtUnavailable(m) => write!(f, "libvirt unavailable: {m}"),
             Self::PermissionDenied(m) => write!(f, "permission denied: {m}"),
             Self::DomainNotFound(d) => write!(f, "libvirt domain '{d}' was not found"),
-            Self::InvalidState { action, state } => write!(f, "cannot {} a VM in '{}' state", action.as_str(), state.as_str()),
+            Self::InvalidState { action, state } => write!(
+                f,
+                "cannot {} a VM in '{}' state",
+                action.as_str(),
+                state.as_str()
+            ),
             Self::OperationRejected(m) => write!(f, "operation rejected: {m}"),
             Self::OperationTimedOut(m) => write!(f, "operation timed out: {m}"),
             Self::OperationCancelled(m) => write!(f, "operation cancelled: {m}"),
@@ -68,14 +108,26 @@ pub trait VmBackend {
 
 /// Serialises lifecycle requests within this manager. A successful action means
 /// libvirt accepted the request; refresh status to confirm the final state.
-pub struct VmManager<B: VmBackend> { backend: B, operation_lock: Mutex<()> }
+pub struct VmManager<B: VmBackend> {
+    backend: B,
+    operation_lock: Mutex<()>,
+}
 
 impl<B: VmBackend> VmManager<B> {
-    pub fn new(backend: B) -> Self { Self { backend, operation_lock: Mutex::new(()) } }
-    pub fn status(&self) -> Result<VmStatus, VmError> { self.backend.status() }
+    pub fn new(backend: B) -> Self {
+        Self {
+            backend,
+            operation_lock: Mutex::new(()),
+        }
+    }
+    pub fn status(&self) -> Result<VmStatus, VmError> {
+        self.backend.status()
+    }
 
     pub fn perform(&self, action: VmAction) -> Result<(), VmError> {
-        let _guard = self.operation_lock.lock()
+        let _guard = self
+            .operation_lock
+            .lock()
             .map_err(|_| VmError::BackendFailure("lifecycle lock poisoned".into()))?;
         let state = self.backend.status()?.state;
         let allowed = match action {
@@ -83,7 +135,9 @@ impl<B: VmBackend> VmManager<B> {
             VmAction::Pause | VmAction::Save | VmAction::Shutdown => state == VmState::Running,
             VmAction::Resume => state == VmState::Paused,
         };
-        if !allowed { return Err(VmError::InvalidState { action, state }); }
+        if !allowed {
+            return Err(VmError::InvalidState { action, state });
+        }
         match action {
             VmAction::Start => self.backend.start(),
             VmAction::Pause => self.backend.pause(),
@@ -103,33 +157,77 @@ mod tests {
     struct Fake(Arc<M<VmStatus>>);
     impl Fake {
         fn new(state: VmState) -> Self {
-            Self(Arc::new(M::new(VmStatus { domain:"test".into(), state, vcpus:Some(2), memory_kib:Some(4096) })))
+            Self(Arc::new(M::new(VmStatus {
+                domain: "test".into(),
+                state,
+                vcpus: Some(2),
+                memory_kib: Some(4096),
+            })))
         }
-        fn set(&self, state: VmState) { self.0.lock().unwrap().state = state; }
+        fn set(&self, state: VmState) {
+            self.0.lock().unwrap().state = state;
+        }
     }
     impl VmBackend for Fake {
-        fn status(&self) -> Result<VmStatus, VmError> { Ok(self.0.lock().unwrap().clone()) }
-        fn start(&self) -> Result<(), VmError> { self.set(VmState::Starting); Ok(()) }
-        fn pause(&self) -> Result<(), VmError> { self.set(VmState::Paused); Ok(()) }
-        fn resume(&self) -> Result<(), VmError> { self.set(VmState::Running); Ok(()) }
-        fn save(&self) -> Result<(), VmError> { self.set(VmState::Saved); Ok(()) }
-        fn shutdown(&self) -> Result<(), VmError> { self.set(VmState::ShuttingDown); Ok(()) }
+        fn status(&self) -> Result<VmStatus, VmError> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+        fn start(&self) -> Result<(), VmError> {
+            self.set(VmState::Starting);
+            Ok(())
+        }
+        fn pause(&self) -> Result<(), VmError> {
+            self.set(VmState::Paused);
+            Ok(())
+        }
+        fn resume(&self) -> Result<(), VmError> {
+            self.set(VmState::Running);
+            Ok(())
+        }
+        fn save(&self) -> Result<(), VmError> {
+            self.set(VmState::Saved);
+            Ok(())
+        }
+        fn shutdown(&self) -> Result<(), VmError> {
+            self.set(VmState::ShuttingDown);
+            Ok(())
+        }
     }
 
-    #[test] fn stable_state_labels() { assert_eq!(VmState::ShuttingDown.as_str(), "shutting_down"); }
-    #[test] fn invalid_transition_is_rejected() {
+    #[test]
+    fn stable_state_labels() {
+        assert_eq!(VmState::ShuttingDown.as_str(), "shutting_down");
+    }
+    #[test]
+    fn invalid_transition_is_rejected() {
         let m = VmManager::new(Fake::new(VmState::Defined));
-        assert_eq!(m.perform(VmAction::Pause), Err(VmError::InvalidState { action:VmAction::Pause, state:VmState::Defined }));
+        assert_eq!(
+            m.perform(VmAction::Pause),
+            Err(VmError::InvalidState {
+                action: VmAction::Pause,
+                state: VmState::Defined
+            })
+        );
     }
-    #[test] fn valid_lifecycle_transitions() {
-        let b = Fake::new(VmState::Defined); let m = VmManager::new(b.clone());
-        m.perform(VmAction::Start).unwrap(); assert_eq!(m.status().unwrap().state, VmState::Starting);
-        b.set(VmState::Running); m.perform(VmAction::Pause).unwrap();
+    #[test]
+    fn valid_lifecycle_transitions() {
+        let b = Fake::new(VmState::Defined);
+        let m = VmManager::new(b.clone());
+        m.perform(VmAction::Start).unwrap();
+        assert_eq!(m.status().unwrap().state, VmState::Starting);
+        b.set(VmState::Running);
+        m.perform(VmAction::Pause).unwrap();
         assert_eq!(m.status().unwrap().state, VmState::Paused);
-        m.perform(VmAction::Resume).unwrap(); assert_eq!(m.status().unwrap().state, VmState::Running);
+        m.perform(VmAction::Resume).unwrap();
+        assert_eq!(m.status().unwrap().state, VmState::Running);
     }
-    #[test] fn save_only_allowed_while_running() {
-        let m = VmManager::new(Fake::new(VmState::Running)); m.perform(VmAction::Save).unwrap();
-        assert!(matches!(m.perform(VmAction::Shutdown), Err(VmError::InvalidState { .. })));
+    #[test]
+    fn save_only_allowed_while_running() {
+        let m = VmManager::new(Fake::new(VmState::Running));
+        m.perform(VmAction::Save).unwrap();
+        assert!(matches!(
+            m.perform(VmAction::Shutdown),
+            Err(VmError::InvalidState { .. })
+        ));
     }
 }
