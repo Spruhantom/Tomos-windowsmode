@@ -2,9 +2,25 @@ name: Rust checks
 
 on:
   push:
-    paths: ["src/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
+    paths:
+      - "src/**"
+      - "crates/**"
+      - "apps/**"
+      - "tests/**"
+      - "build.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/**"
   pull_request:
-    paths: ["src/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
+    paths:
+      - "src/**"
+      - "crates/**"
+      - "apps/**"
+      - "tests/**"
+      - "build.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/**"
 
 jobs:
   rust:
@@ -15,5 +31,6 @@ jobs:
         with:
           components: rustfmt, clippy
       - run: cargo fmt --all -- --check
-      - run: cargo test --locked
-      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo build --workspace --release --locked
