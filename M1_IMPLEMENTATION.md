@@ -1,7 +1,7 @@
 # M1 — Reliable VM Engine
 
-**Status:** implementation delivered for review; cross-distribution and host integration gates remain open.  
-**Branch:** `feature/m1-native-vm-engine`  
+**Status:** native engine merged; platform validation is now being automated.  
+**Current work:** `feature/m1-platform-validation`  
 **Scope:** shared Rust core, native libvirt adapter and diagnostic CLI only.
 
 ## Implemented
@@ -18,7 +18,7 @@
 - JSON status output has stable numeric/null resource fields and escaped strings.
 - Isolated `test:///default` integration test creates a disposable fixture domain and exercises start, pause, resume and graceful shutdown when the libvirt test driver is available.
 - Cargo.lock generated and committed for the workspace.
-- CI installs libvirt development headers and runs formatting, workspace tests, Clippy and release build.
+- Ubuntu CI installs libvirt development headers and runs formatting, workspace tests, Clippy and release build. A separate platform workflow now builds and tests in Arch and Fedora containers and evaluates/builds the Nix flake.
 
 ## Validation recorded
 
@@ -31,10 +31,14 @@ The GitHub Actions run [#22 — Rust checks](https://github.com/Spruhantom/Tomos
 
 The disposable test-driver lifecycle integration test passed in CI, including start, pause, resume and graceful shutdown. This uses libvirt's isolated test driver, not a real QEMU/KVM guest.
 
+## Platform validation follow-up
+
+The new `.github/workflows/platform-builds.yml` workflow is intended to validate the native Rust/libvirt build against Arch and Fedora package environments, and build the Nix flake. These checks must pass before claiming distribution validation. The first run is pending on the platform-validation branch.
+
 ## Remaining M1 acceptance work
 
-- [ ] Validate native builds independently on Arch Linux and Fedora.
-- [ ] Validate the NixOS flake build and runtime library discovery.
+- [ ] Pass the new Arch Linux and Fedora container build matrix.
+- [ ] Pass the Nix flake package build and validate runtime library discovery on NixOS.
 - [ ] Add opt-in disposable `qemu:///system` integration tests; never target the user's configured `tomos-windows` domain.
 - [ ] Expand error mapping tests and exercise permission-denied/unavailable-daemon cases.
 - [ ] Agree minimum hardware and supported Windows editions.
