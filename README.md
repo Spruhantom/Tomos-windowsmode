@@ -9,7 +9,7 @@ The workspace separates a reusable VM lifecycle core, native libvirt adapter, di
 - `crates/winmode-core`: backend-neutral VM states, typed errors and lifecycle validation.
 - `crates/winmode-libvirt`: native libvirt adapter using the `virt` Rust bindings.
 - `crates/winmode-cli`: diagnostic `tomos-winmode` executable.
-- `crates/winmode-ui-model`: GTK-independent dashboard snapshots and lifecycle-control availability for the M2 desktop app.
+- `crates/winmode-ui-model`: GTK-independent dashboard snapshots, lifecycle-control availability and a background VM worker for the M2 desktop app.
 
 The CLI and future GTK app run unprivileged. VM permissions are delegated to libvirt/polkit; no root shell helper is provided.
 
