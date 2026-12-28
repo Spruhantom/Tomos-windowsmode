@@ -3,7 +3,7 @@ use std::{env, process::{Command, ExitCode}};
 const URI: &str = "qemu:///system";
 const DEFAULT_DOMAIN: &str = "tomos-windows";
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 struct VmStatus {
     domain: String,
     state: String,
@@ -28,21 +28,25 @@ fn virsh(args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
+fn field(info: &str, key: &str) -> String {
+    info.lines().find_map(|line| {
+        let (k, v) = line.split_once(':')?;
+        if k.trim().eq_ignore_ascii_case(key) { Some(v.trim().to_string()) } else { None }
+    }).unwrap_or_default()
+}
+
 fn status() -> Result<VmStatus, String> {
     let name = domain();
-    let state = virsh(&["domstate", &name])?;
+    let mut state = virsh(&["domstate", &name])?.to_lowercase();
     let info = virsh(&["dominfo", &name])?;
-    let field = |key: &str| -> String {
-        info.lines().find_map(|line| {
-            let (k, v) = line.split_once(':')?;
-            if k.trim().eq_ignore_ascii_case(key) { Some(v.trim().to_string()) } else { None }
-        }).unwrap_or_default()
-    };
+    if state == "shut off" && field(&info, "Managed save").eq_ignore_ascii_case("yes") {
+        state = "saved".into();
+    }
     Ok(VmStatus {
         domain: name,
-        state: state.to_lowercase(),
-        vcpus: field("CPU(s)"),
-        memory_kib: field("Max memory"),
+        state,
+        vcpus: field(&info, "CPU(s)"),
+        memory_kib: field(&info, "Max memory"),
     })
 }
 
@@ -96,5 +100,29 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => { eprintln!("tomos-winmode: {e}"); ExitCode::FAILURE }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_libvirt_fields_case_insensitively() {
+        let info = "CPU(s):  8\nMax memory: 16777216 KiB\nManaged save: yes\n";
+        assert_eq!(field(info, "CPU(s)"), "8");
+        assert_eq!(field(info, "Max memory"), "16777216 KiB");
+        assert_eq!(field(info, "managed save"), "yes");
+    }
+
+    #[test]
+    fn json_escaping_handles_control_characters() {
+        assert_eq!(json_escape("a\\b\"c\nd"), "a\\\\b\\\"c\\nd");
+    }
+
+    #[test]
+    fn status_model_has_expected_fields() {
+        let s = VmStatus { domain: "tomos-windows".into(), state: "running".into(), vcpus: "4".into(), memory_kib: "8192 KiB".into() };
+        assert_eq!(s.state, "running");
     }
 }
