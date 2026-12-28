@@ -3,7 +3,7 @@ name = "tomos-winmode"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "TomOS Windows Mode manager and Plasma 6 status widget backend"
+description = "TomOS Windows Mode VM manager for Linux"
 
 [[bin]]
 name = "tomos-winmode"
