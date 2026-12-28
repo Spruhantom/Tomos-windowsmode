@@ -22,16 +22,17 @@ Warnings are not necessarily blockers: a host without `/dev/kvm` may be able to 
 
 ## Disposable lifecycle test
 
-The existing automated lifecycle test uses libvirt's isolated `test:///default` driver. A real QEMU lifecycle test must be performed only against a disposable VM created specifically for this test. Never point a lifecycle test at the user's configured `tomos-windows` domain or any other production/personal VM.
+The opt-in harness at [scripts/test-qemu-runtime.sh](../scripts/test-qemu-runtime.sh) creates a uniquely named, diskless QEMU/KVM domain. It requires an explicit opt-in, an explicit QEMU URI, and access to `/dev/kvm`. It refuses to target the configured `tomos-windows` domain, attaches no user disk, network or host-device passthrough, and cleans up only the domain it created.
 
-Before enabling a real-system test in CI, the test harness must:
-1. Require an explicit URI and disposable domain name.
-2. Reject the default `tomos-windows` name and require a dedicated test-name prefix.
-3. Verify that the domain is a disposable fixture and that its disk is not a user disk.
-4. Record the initial state and clean up only resources created by the harness.
-5. Bound every wait and leave a clear diagnostic if shutdown does not complete.
+Run it only on a host reserved for testing, after reviewing the script:
 
-The current repository does not yet automate those safeguards, so this document deliberately provides a read-only preflight rather than claiming real guest lifecycle coverage.
+```sh
+TOMOS_WINMODE_ENABLE_QEMU_TEST=YES \
+TOMOS_WINMODE_TEST_URI=qemu:///system \
+bash scripts/test-qemu-runtime.sh
+```
+
+The test exercises start, pause, resume, managed-save and restore. It is a real QEMU/KVM lifecycle smoke test, not a Windows boot test. CI checks script syntax and refusal paths; it does not execute this privileged host test. A hard kill or host crash may leave the disposable domain defined, in which case identify it by the `tomos-winmode-ci-` prefix before manual cleanup.
 
 ## Record results
 
