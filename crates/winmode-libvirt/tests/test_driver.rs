@@ -1,9 +1,9 @@
 use virt::{connect::Connect, sys};
-use winmode_core::VmBackend;
+use winmode_core::{VmAction, VmBackend, VmManager, VmState};
 use winmode_libvirt::LibvirtBackend;
 
 #[test]
-fn native_libvirt_test_driver_lists_and_inspects_a_domain() {
+fn native_libvirt_test_driver_runs_a_disposable_vm_lifecycle() {
     let connection = match Connect::open(Some("test:///default")) {
         Ok(connection) => connection,
         Err(error) => {
@@ -11,21 +11,32 @@ fn native_libvirt_test_driver_lists_and_inspects_a_domain() {
             return;
         }
     };
-    let flags = sys::VIR_CONNECT_LIST_DOMAINS_ACTIVE | sys::VIR_CONNECT_LIST_DOMAINS_INACTIVE;
-    let domains = connection
-        .list_all_domains(flags)
-        .expect("test driver should list its fixture domains");
-    let domain = domains
-        .first()
-        .expect("test driver should provide a fixture domain")
-        .name()
-        .expect("fixture domain should have a name");
 
-    let backend = LibvirtBackend::connect("test:///default", &domain)
-        .expect("adapter should connect to the isolated test driver");
-    let status = backend
-        .status()
-        .expect("adapter should inspect the fixture domain");
-    assert_eq!(status.domain, domain);
-    assert_ne!(status.state.as_str(), "missing");
+    let name = format!("tomos-winmode-m1-test-{}", std::process::id());
+    let xml = format!(
+        "<domain type='test'><name>{name}</name><memory unit='KiB'>1024</memory><vcpu>1</vcpu><os><type>hvm</type></os></domain>"
+    );
+    let fixture = connection
+        .define_domain_xml(&xml)
+        .expect("test driver should define an isolated fixture domain");
+
+    let result = (|| {
+        let backend = LibvirtBackend::connect("test:///default", &name)?;
+        let manager = VmManager::new(backend);
+        assert_eq!(manager.status()?.state, VmState::Defined);
+        manager.perform(VmAction::Start)?;
+        assert_eq!(manager.status()?.state, VmState::Running);
+        manager.perform(VmAction::Pause)?;
+        assert_eq!(manager.status()?.state, VmState::Paused);
+        manager.perform(VmAction::Resume)?;
+        assert_eq!(manager.status()?.state, VmState::Running);
+        manager.perform(VmAction::Shutdown)?;
+        assert_ne!(manager.status()?.state, VmState::Running);
+        Ok::<(), winmode_core::VmError>(())
+    })();
+
+    // This is a throwaway test-driver domain, never a host QEMU guest.
+    let _ = fixture.destroy();
+    let _ = fixture.undefine();
+    result.expect("native adapter should complete disposable test-driver lifecycle");
 }
