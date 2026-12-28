@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref || github.ref_name }}
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install libvirt development headers\n        run: |\n          sudo apt-get update\n          sudo apt-get install --yes libvirt-dev pkg-config\n      - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - name: Generate and commit workspace lockfile
