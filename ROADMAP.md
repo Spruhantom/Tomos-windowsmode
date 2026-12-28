@@ -39,6 +39,7 @@ Development will be tracked through milestone releases rather than treating ever
 - [System architecture and decisions](ARCHITECTURE.md)
 - [Security and threat model](SECURITY.md)
 - [M1 reliable VM engine specification](M1_IMPLEMENTATION.md)
+- [M0 native libvirt dependency feasibility review](M0_FEASIBILITY.md)
 
 These documents establish the design baseline; their review sign-off and M1 feasibility spikes are still required before M0 can be closed.
 
