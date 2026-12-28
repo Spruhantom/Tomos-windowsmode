@@ -1,6 +1,6 @@
 # TomOS Windows Mode — Development Roadmap
 
-**Product target:** a native Rust + GTK 4 Windows companion application for Linux, backed by QEMU/KVM and libvirt.
+**Product target:** a native Rust + GTK 4 Windows companion application for Linux, backed by QEMU/KVM and libvirt, with an optional TomOS GRUB entry for a direct-to-Windows appliance-style boot.
 
 **Status:** Planning baseline. All phases below are proposed; none of the future milestones should be treated as completed until their exit criteria are met.
 
@@ -11,6 +11,7 @@
 - Keep the core independent of GTK so the CLI, services and automated tests can reuse it.
 - Support Arch Linux, Fedora and NixOS from the beginning of packaging design.
 - Prefer secure, explicit user consent for shared folders, clipboard, USB and other host/guest integration.
+- GRUB direct mode boots the TomOS host into a dedicated VM session; it does not bypass Linux to boot a virtual machine directly.
 - Do not claim Windows application integration works until it has been tested against a real Windows guest.
 
 ## Phase 0 — Scope and architecture
@@ -23,6 +24,7 @@ Deliverables:
 - Document VM lifecycle states, error model, configuration format and state persistence.
 - Define the boundary between the unprivileged GTK process and any privileged host service.
 - Decide the guest communication protocol and RemoteApp/RDP strategy.
+- Design the GRUB boot-mode parameter, systemd startup path and safe recovery behaviour.
 - Mark the Plasma widget and QML prototype as deprecated; exclude them from the target architecture.
 
 Exit criteria:
@@ -137,7 +139,8 @@ Deliverables:
 - Arch Linux PKGBUILD with verified source checksums.
 - Fedora RPM spec with correct runtime/build dependencies and service integration.
 - Nix flake package and development shell with reproducible inputs.
-- Desktop entry, icons, polkit rules and service units where required.
+- Desktop entry, icons, polkit rules, systemd units and safe GRUB integration where required.
+- Test GRUB entry lifecycle and recovery on all three distributions.
 - Upgrade, uninstall and rollback documentation.
 - CI for formatting, tests, Clippy, package builds and static checks.
 
@@ -153,12 +156,13 @@ Exit criteria:
 Deliverables:
 - End-to-end tests with a real libvirt daemon and Windows guest.
 - Hardware compatibility matrix covering CPU virtualisation, storage and graphics paths.
+- Test normal boot, GRUB direct mode, VM auto-start, fullscreen console, exit and recovery.
 - Performance, suspend/resume, failure recovery and security testing.
 - User documentation, troubleshooting guide and known-limitations list.
 - Beta feedback cycle followed by release candidate and stable release.
 
 Exit criteria:
-- VM provisioning, lifecycle management and application integration pass real-hardware tests.
+- VM provisioning, lifecycle management, GRUB direct mode and application integration pass real-hardware tests.
 - No unresolved critical/high severity security issues.
 - Arch, Fedora and NixOS release artifacts are reproducible and installable.
 
@@ -172,10 +176,11 @@ Exit criteria:
 6. Phase 5 — RemoteApp and application integration.
 7. Phase 6 — optional features.
 8. Phase 7 — packaging and release readiness.
-9. Phase 8 — beta and stable release.
+9. Phase 8 — packaging and release readiness.
+10. Phase 9 — beta and stable release.
 
 Phases may overlap where interfaces are stable, but later phases must not be marked complete by documentation or mock UI alone.
 
 ## Current baseline
 
-The existing implementation is an early Rust CLI that controls an already-defined libvirt domain. The GTK 4 application, provisioning workflow, Windows guest companion and RemoteApp integration remain planned work. The previous Plasma widget is out of scope. This roadmap is a planning document and does not itself start implementation or delivery.
+The existing implementation is an early Rust CLI that controls an already-defined libvirt domain. The GTK 4 application, provisioning workflow, Windows guest companion, RemoteApp integration and GRUB boot mode remain planned work. The previous Plasma widget is out of scope. This roadmap is a planning document and does not itself start implementation or delivery.
