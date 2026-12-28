@@ -27,9 +27,16 @@ its backend. The UI-facing side communicates with it through channels:
   with a GLib main-loop callback; `recv_timeout()` is available for tests and
   non-GTK consumers.
 - Shutdown closes the command channel and joins the worker thread.
+- Only one lifecycle operation may be pending at a time. A second request is
+  rejected immediately with `ControllerError::Busy`; the UI can query
+  `is_busy()` to keep controls disabled. The pending flag is cleared when the
+  corresponding `OperationFinished` event is consumed, whether the operation
+  succeeded or failed. A closed worker channel is reported as
+  `ControllerError::Unavailable`.
 
 The worker serializes commands through its receive loop and does not depend on
-GTK or GLib. The actual GTK application and GLib main-context adapter have not
+GTK or GLib. The controller-side pending-operation guard prevents additional
+lifecycle commands from being queued while an earlier operation is outstanding. The actual GTK application and GLib main-context adapter have not
 yet been implemented.
 
 ## Threading contract for the GTK application

@@ -4,7 +4,11 @@
 //! thread can consume snapshots while a worker performs backend operations.
 
 use std::{
-    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender, TryRecvError},
+        Arc,
+    },
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -135,10 +139,14 @@ pub struct VmController {
     commands: Option<Sender<ControllerCommand>>,
     events: Receiver<ControllerEvent>,
     worker: Option<JoinHandle<()>>,
+    operation_pending: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ControllerUnavailable;
+pub enum ControllerError {
+    Busy,
+    Unavailable,
+}
 
 impl VmController {
     pub fn spawn<B>(backend: B) -> Self
@@ -147,6 +155,7 @@ impl VmController {
     {
         let (command_tx, command_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
+        let operation_pending = Arc::new(AtomicBool::new(false));
         let worker = thread::Builder::new()
             .name("tomos-winmode-vm-worker".into())
             .spawn(move || worker_loop(VmManager::new(backend), command_rx, event_tx))
@@ -156,28 +165,44 @@ impl VmController {
             commands: Some(command_tx),
             events: event_rx,
             worker: Some(worker),
+            operation_pending,
         }
     }
 
-    pub fn refresh(&self) -> Result<(), ControllerUnavailable> {
+    pub fn refresh(&self) -> Result<(), ControllerError> {
         self.send(ControllerCommand::Refresh)
     }
 
-    pub fn perform(&self, action: VmAction) -> Result<(), ControllerUnavailable> {
-        self.send(ControllerCommand::Perform(action))
+    pub fn perform(&self, action: VmAction) -> Result<(), ControllerError> {
+        self.operation_pending
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| ControllerError::Busy)?;
+        if let Err(error) = self.send(ControllerCommand::Perform(action)) {
+            self.operation_pending.store(false, Ordering::Release);
+            return Err(error);
+        }
+        Ok(())
     }
 
-    fn send(&self, command: ControllerCommand) -> Result<(), ControllerUnavailable> {
+    pub fn is_busy(&self) -> bool {
+        self.operation_pending.load(Ordering::Acquire)
+    }
+
+    fn send(&self, command: ControllerCommand) -> Result<(), ControllerError> {
         self.commands
             .as_ref()
-            .ok_or(ControllerUnavailable)?
+            .ok_or(ControllerError::Unavailable)?
             .send(command)
-            .map_err(|_| ControllerUnavailable)
+            .map_err(|_| ControllerError::Unavailable)
     }
 
     /// Non-blocking event retrieval, suitable for a GLib main-loop tick.
     pub fn try_recv(&self) -> Result<ControllerEvent, TryRecvError> {
-        self.events.try_recv()
+        let event = self.events.try_recv()?;
+        if matches!(event, ControllerEvent::OperationFinished { .. }) {
+            self.operation_pending.store(false, Ordering::Release);
+        }
+        Ok(event)
     }
 
     /// Optional blocking retrieval for tests and non-GTK front ends.
@@ -185,7 +210,11 @@ impl VmController {
         &self,
         timeout: Duration,
     ) -> Result<ControllerEvent, mpsc::RecvTimeoutError> {
-        self.events.recv_timeout(timeout)
+        let event = self.events.recv_timeout(timeout)?;
+        if matches!(event, ControllerEvent::OperationFinished { .. }) {
+            self.operation_pending.store(false, Ordering::Release);
+        }
+        Ok(event)
     }
 
     /// Close the command channel and wait for the worker to finish.
@@ -392,6 +421,11 @@ mod worker_tests {
         ));
 
         controller.perform(VmAction::Pause).unwrap();
+        assert!(controller.is_busy());
+        assert_eq!(
+            controller.perform(VmAction::Resume),
+            Err(ControllerError::Busy)
+        );
         assert_eq!(
             controller.recv_timeout(Duration::from_secs(1)).unwrap(),
             ControllerEvent::OperationStarted(VmAction::Pause)
@@ -408,6 +442,7 @@ mod worker_tests {
             ControllerEvent::Snapshot(DashboardState::Ready(ref snapshot))
                 if snapshot.state == VmState::Paused
         ));
+        assert!(!controller.is_busy());
         controller.shutdown();
     }
 
