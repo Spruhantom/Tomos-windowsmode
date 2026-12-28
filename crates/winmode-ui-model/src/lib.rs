@@ -3,7 +3,11 @@
 //! This crate deliberately contains no GTK or libvirt calls. The GTK main
 //! thread can consume snapshots while a worker performs backend operations.
 
-use std::{sync::mpsc::{self, Receiver, Sender, TryRecvError}, thread::{self, JoinHandle}, time::Duration};
+use std::{
+    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    thread::{self, JoinHandle},
+    time::Duration,
+};
 
 use winmode_core::{VmAction, VmBackend, VmError, VmManager, VmState, VmStatus};
 
@@ -106,7 +110,6 @@ impl DashboardState {
         }
     }
 }
-
 
 /// Events delivered to the GTK main thread by the background VM worker.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -221,7 +224,10 @@ fn worker_loop<B: VmBackend>(
                 }
             }
             ControllerCommand::Perform(action) => {
-                if events.send(ControllerEvent::OperationStarted(action)).is_err() {
+                if events
+                    .send(ControllerEvent::OperationStarted(action))
+                    .is_err()
+                {
                     break;
                 }
                 let result = manager.perform(action);
