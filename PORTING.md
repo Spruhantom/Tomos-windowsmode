@@ -53,6 +53,8 @@ Keep the VM-management logic in Rust and separate it from the GTK interface so t
 
 ## Implementation milestones
 
+Track delivery using milestone IDs M0–M8 in `ROADMAP.md`. The numbered implementation items below are engineering work packages; they should be grouped and reported against those delivery milestones rather than treated as separate releases.
+
 1. **GTK 4 application foundation**
    - Establish the Rust GTK 4 application structure and application entry point.
    - Create the dashboard shell, navigation, status view, action feedback and error presentation.
