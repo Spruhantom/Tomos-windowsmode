@@ -22,23 +22,25 @@ impl LibvirtBackend {
 
 fn classify_error(error: virt::error::Error) -> VmError {
     let message = error.to_string();
-    let lower = message.to_lowercase();
-    if lower.contains("permission") || lower.contains("access denied") || lower.contains("authentication") {
+    let code = error.code();
+    if code.is(ErrorNumber::AccessDenied) || code.is(ErrorNumber::OperationDenied) || code.is(ErrorNumber::AuthFailed) {
         VmError::PermissionDenied(message)
-    } else if lower.contains("timeout") {
+    } else if code.is(ErrorNumber::OperationTimeout) {
         VmError::OperationTimedOut(message)
-    } else if lower.contains("connect") || lower.contains("socket") || lower.contains("daemon") {
+    } else if code.is(ErrorNumber::NoConnect) || code.is(ErrorNumber::InvalidConn) {
         VmError::LibvirtUnavailable(message)
+    } else if code.is(ErrorNumber::NoDomain) {
+        VmError::DomainNotFound(message)
     } else {
         VmError::BackendFailure(message)
     }
 }
 fn classify_domain_error(name: &str, error: virt::error::Error) -> VmError {
-    let message = error.to_string();
-    let lower = message.to_lowercase();
-    if lower.contains("no domain") || lower.contains("domain not found") || lower.contains("failed to find domain") {
+    if error.code().is(ErrorNumber::NoDomain) {
         VmError::DomainNotFound(name.to_owned())
-    } else { classify_error(error) }
+    } else {
+        classify_error(error)
+    }
 }
 
 fn map_state(state: DomainStateEnum) -> VmState {
