@@ -241,6 +241,21 @@ impl VmController {
         Ok(event)
     }
 
+    /// Drain every currently queued event without blocking.
+    ///
+    /// GTK/GLib integrations should call this from the main context and apply
+    /// the returned events in order, avoiding a one-event-per-tick backlog.
+    pub fn drain_events(&self) -> Vec<ControllerEvent> {
+        let mut drained = Vec::new();
+        while let Ok(event) = self.events.try_recv() {
+            if matches!(event, ControllerEvent::OperationFinished { .. }) {
+                self.operation_pending.store(false, Ordering::Release);
+            }
+            drained.push(event);
+        }
+        drained
+    }
+
     /// Optional blocking retrieval for tests and non-GTK front ends.
     pub fn recv_timeout(
         &self,
@@ -507,6 +522,54 @@ mod worker_tests {
                 if snapshot.state == VmState::Paused
         ));
         assert!(!controller.is_busy());
+        controller.shutdown();
+    }
+
+    #[test]
+    fn drain_events_collects_queued_events_and_clears_busy_state() {
+        let controller = VmController::spawn(WorkerFake::new(VmState::Running));
+        controller.perform(VmAction::Pause).unwrap();
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(1);
+        let events = loop {
+            let events = controller.drain_events();
+            if events
+                .iter()
+                .any(|event| matches!(event, ControllerEvent::OperationFinished { .. }))
+            {
+                break events;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "worker did not finish"
+            );
+            thread::sleep(Duration::from_millis(5));
+        };
+
+        assert!(matches!(events.first(), Some(ControllerEvent::Snapshot(_))));
+        assert!(events
+            .iter()
+            .any(|event| { matches!(event, ControllerEvent::OperationStarted(VmAction::Pause)) }));
+        assert!(events.iter().any(|event| {
+            matches!(
+                event,
+                ControllerEvent::OperationFinished {
+                    action: VmAction::Pause,
+                    result: Ok(())
+                }
+            )
+        }));
+        assert!(matches!(
+            events.last(),
+            Some(ControllerEvent::Snapshot(DashboardState::Ready(
+                DashboardSnapshot {
+                    state: VmState::Paused,
+                    ..
+                }
+            )))
+        ));
+        assert!(!controller.is_busy());
+        assert!(controller.drain_events().is_empty());
         controller.shutdown();
     }
 
