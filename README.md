@@ -1,44 +1,34 @@
 # TomOS Windows Mode
 
-TomOS Windows Mode is being developed as a native **Rust + GTK 4** companion for running and integrating a Windows virtual machine on Linux. The virtualisation backend is **QEMU/KVM with libvirt**.
+TomOS Windows Mode is a native **Rust + GTK 4** companion for managing a Windows VM on Linux using **QEMU/KVM and libvirt**.
 
-The project is currently an early Rust CLI prototype. The GTK desktop application, VM provisioning, GRUB-selected VM session and Windows guest/application integration are planned milestones, not completed features.
+The M1 workspace now separates a reusable VM lifecycle core, native libvirt adapter and diagnostic CLI. GTK, VM provisioning, GRUB appliance boot and Windows guest/application integration remain later milestones.
 
-## Product direction
+## Workspace
 
-- **Rust core:** shared VM-management library and diagnostic CLI.
-- **GTK 4 desktop app:** the planned primary graphical interface for VM status, lifecycle controls, setup and Windows application integration.
-- **Virtualisation:** QEMU/KVM + libvirt.
-- **GRUB Windows Mode:** an optional boot entry starts TomOS in a dedicated boot mode. After the Linux kernel and required host services start, QEMU/KVM launches the Windows VM and attaches its existing QCOW2 or raw disk-image file as the guest's virtual hard drive. The VM console opens fullscreen, without showing the normal TomOS desktop first.
-- **Distributions:** Arch Linux, Fedora and NixOS.
-- **No Plasma widget:** KDE Plasma applet/QML work is out of scope. The GTK 4 application is the planned desktop interface.
+- `crates/winmode-core`: backend-neutral VM states, typed errors and lifecycle validation.
+- `crates/winmode-libvirt`: native libvirt adapter using the `virt` Rust bindings.
+- `crates/winmode-cli`: diagnostic `tomos-winmode` executable.
 
-> GRUB does not boot a QCOW2/raw VM image itself. Linux and KVM/QEMU must start first; QEMU then attaches the image to the guest. This mode provides an appliance-like direct-to-Windows experience while retaining the VM disk image and virtual hardware.
+The CLI and future GTK app run unprivileged. VM permissions are delegated to libvirt/polkit; no root shell helper is provided.
 
-## Install (Arch Linux, Fedora and NixOS)
+## Build requirements
 
-The current installer builds the Rust CLI from this branch and installs it to `~/.local/bin` without requiring root privileges:
+The native `virt` binding requires libvirt development headers/libraries and pkg-config metadata.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/Spruhantom/Tomos-windowsmode/upstream/wildos-winmode-extraction/install.sh | bash
-```
+- Arch: `libvirt`, `pkgconf`
+- Fedora: `libvirt-devel`, `pkgconf-pkg-config`
+- NixOS: `pkgs.libvirt`, `pkgs.pkg-config`; enable `virtualisation.libvirtd` for runtime access.
 
-Requirements: `curl`, `tar` and an installed Rust toolchain with Cargo. The installer does not install system packages or configure libvirt; runtime VM control requires `virsh` and permission to access `qemu:///system`. On NixOS, ensure the Rust toolchain and libvirt client are available through your system configuration or development environment. Review `install.sh` before piping it into a shell if you prefer to inspect installer scripts first.
-
-This installs the **current CLI prototype only**. It does not install the future GTK 4 app, provision Windows, configure GRUB or enable the planned fullscreen VM boot mode.
-
-## Current implementation
-
-The existing Rust CLI manages an already-defined libvirt domain through the `virsh` client.
+Build and test:
 
 ```sh
-cargo build --release --locked
-cargo test --locked
+cargo build -p winmode-cli --release --locked
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-Runtime use currently requires `virsh` and permission to access `qemu:///system`.
-
-Available commands:
+## CLI
 
 ```sh
 tomos-winmode status
@@ -50,38 +40,16 @@ tomos-winmode save
 tomos-winmode shutdown
 ```
 
-The default libvirt domain is `tomos-windows`. Override it with `TOMOS_WINMODE_DOMAIN`.
+Defaults: libvirt URI `qemu:///system`, domain `tomos-windows`. Override with `TOMOS_WINMODE_URI` and `TOMOS_WINMODE_DOMAIN`.
 
-**Not implemented yet:** GTK 4 GUI, VM creation/provisioning, Windows installation wizard, GRUB boot integration, automatic fullscreen VM session, Windows guest companion, application discovery and RemoteApp/RDP forwarding.
+A successful lifecycle command means libvirt accepted the request, not that the guest has completed the transition. Refresh `status` to confirm. Shutdown is graceful; forced destroy is not exposed.
 
-## Delivery milestones
+## M1 status
 
-Development is tracked through milestone IDs M0–M8. Each milestone has a demonstrable outcome and acceptance gate. A milestone is only complete after its acceptance criteria pass.
+M1 implementation is in progress. The core and adapter need CI validation, test-driver integration and native builds on Arch, Fedora and NixOS before M1 can be marked complete. The GTK 4 GUI, VM provisioning, GRUB mode, guest companion and RemoteApp/RDP are not implemented yet.
 
-| Milestone | Target |
-|---|---|
-| **M0 — Architecture locked** | Architecture, threat model and boot flow agreed |
-| **M1 — Reliable VM engine** | Tested Rust VM core and diagnostic CLI |
-| **M2 — Desktop controller MVP** | GTK 4 dashboard manages an existing VM |
-| **M3 — Windows VM setup** | Guided VM provisioning and installation |
-| **M4 — Boot straight into the VM session** | GRUB boot mode launches the existing VM disk image in a fullscreen session |
-| **M5 — Guest integration** | Authenticated Windows guest companion |
-| **M6 — Windows apps on Linux** | Application discovery and RemoteApp/RDP integration |
-| **M7 — Feature-complete packages** | Optional integrations and validated Arch/Fedora/NixOS packaging |
-| **M8 — Stable release** | Real-hardware validation, security review and stable release |
+See [M1_IMPLEMENTATION.md](M1_IMPLEMENTATION.md), [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
 
-See [ROADMAP.md](ROADMAP.md) for deliverables and acceptance criteria, [ARCHITECTURE.md](ARCHITECTURE.md) for the system design, [SECURITY.md](SECURITY.md) for the initial threat model, and [PORTING.md](PORTING.md) for the implementation plan.
+## Licensing and provenance
 
-## Packaging status
-
-Initial packaging work exists for:
-
-- Arch Linux: `packaging/arch/PKGBUILD`
-- Fedora: `packaging/fedora/tomos-winmode.spec`
-- NixOS: `flake.nix`
-
-These recipes are preliminary and require validation on their target distributions. They should not be considered production-ready packages.
-
-## Upstream provenance
-
-This project was initially extracted from [Wild OS Windows Mode](https://github.com/wildorigins/wildos). See [UPSTREAM.md](UPSTREAM.md) for provenance and licensing information. TomOS Windows Mode does not include Windows or grant a Windows licence.
+Initially extracted from [Wild OS Windows Mode](https://github.com/wildorigins/wildos). See [UPSTREAM.md](UPSTREAM.md). This project does not include Windows or grant a Windows licence.
