@@ -46,6 +46,18 @@ jobs:
         run: |
           bash -n scripts/check-libvirt-runtime.sh
           bash -n scripts/test-qemu-runtime.sh
+          if TOMOS_WINMODE_TEST_URI=qemu:///system bash scripts/test-qemu-runtime.sh; then
+            echo "QEMU test unexpectedly ran without explicit opt-in" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+          if TOMOS_WINMODE_ENABLE_QEMU_TEST=YES TOMOS_WINMODE_TEST_URI=test:///default bash scripts/test-qemu-runtime.sh; then
+            echo "QEMU test unexpectedly accepted a non-QEMU URI" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
           bash -n scripts/test-qemu-runtime.sh
       - name: Build and test in native distribution container
         run: |
