@@ -12,6 +12,7 @@
 - Support Arch Linux, Fedora and NixOS from the beginning of packaging design.
 - Prefer secure, explicit user consent for shared folders, clipboard, USB and other host/guest integration.
 - GRUB direct mode boots the TomOS host into a dedicated VM session; it does not bypass Linux to boot a virtual machine directly.
+- The existing QCOW2/raw VM disk image is attached by QEMU/KVM as the guest's virtual hard drive after Linux starts; GRUB does not read or boot the image itself.
 - Do not claim Windows application integration works until it has been tested against a real Windows guest.
 
 ## Phase 0 — Scope and architecture
@@ -83,7 +84,28 @@ Exit criteria:
 - Invalid or unsafe configurations are rejected with clear guidance.
 - Interrupted setup does not leave the VM in an unrecoverable state.
 
-## Phase 4 — Windows guest companion
+## Phase 4 — GRUB-selected VM disk-image boot session
+
+**Goal:** make the existing Windows VM feel like the computer's primary boot destination while preserving the VM disk image and virtual hardware.
+
+Deliverables:
+- Add a dedicated GRUB entry (for example, **TomOS Windows Mode**) that selects a special TomOS boot mode using a kernel command-line parameter.
+- Boot the TomOS Linux kernel and the minimum required host services; GRUB itself does not boot the VM disk image.
+- After libvirt, storage and KVM are ready, start the configured QEMU/KVM guest automatically.
+- Attach the existing QCOW2 or raw VM disk-image file as the guest's virtual hard drive using its normal libvirt/QEMU configuration. Do not convert it to a host physical partition or attempt to mount it as a bare-metal Windows installation.
+- Open the guest display in a fullscreen console/appliance-style session, without requiring the normal GTK desktop to appear first.
+- Keep normal TomOS boot available as a separate GRUB entry.
+- Provide a safe exit path and recovery mode if the VM, disk image, storage or hypervisor fails to start.
+- Validate image permissions, storage availability, VM identity and configuration before launching; avoid concurrent starts of the same VM.
+- Preserve host disk encryption, Secure Boot and existing user boot entries.
+
+Exit criteria:
+- Selecting the GRUB entry starts the TomOS host and automatically launches the configured VM.
+- Windows boots from the existing VM disk image, attached as a virtual drive, without disk conversion.
+- The user reaches a fullscreen Windows session and can safely exit or recover to normal TomOS boot.
+- Boot and recovery behaviour is tested on Arch Linux, Fedora and NixOS.
+
+## Phase 5 — Windows guest companion
 
 **Goal:** establish secure communication and capability negotiation between Linux host and Windows guest.
 
@@ -99,7 +121,7 @@ Exit criteria:
 - Guest helper installs, starts, updates and uninstalls reliably.
 - Protocol compatibility is tested across supported Windows versions.
 
-## Phase 5 — Windows application integration
+## Phase 6 — Windows application integration
 
 **Goal:** launch Windows applications from Linux with a reliable fallback.
 
@@ -115,7 +137,7 @@ Exit criteria:
 - Window close, reconnect and guest shutdown behave predictably.
 - Fallback behaviour is clear and tested.
 
-## Phase 6 — Optional host/guest features
+## Phase 7 — Optional host/guest features
 
 **Goal:** add convenience features without weakening isolation.
 
@@ -131,7 +153,7 @@ Exit criteria:
 - Permissions and isolation are tested.
 - No optional integration is silently enabled by default.
 
-## Phase 7 — Distribution packaging and release readiness
+## Phase 8 — Distribution packaging and release readiness
 
 **Goal:** ship repeatable packages for the three target distributions.
 
@@ -149,7 +171,7 @@ Exit criteria:
 - Package permissions and privileged operations reviewed.
 - No release blocker remains in the security or reliability checklist.
 
-## Phase 8 — Beta and stable release
+## Phase 9 — Beta and stable release
 
 **Goal:** validate the complete experience with real hardware and users.
 
@@ -172,10 +194,10 @@ Exit criteria:
 2. Phase 1 — Rust core hardening.
 3. Phase 2 — GTK 4 companion MVP.
 4. Phase 3 — VM provisioning.
-5. Phase 4 — Windows guest companion.
-6. Phase 5 — RemoteApp and application integration.
-7. Phase 6 — optional features.
-8. Phase 7 — packaging and release readiness.
+5. Phase 4 — GRUB-selected VM disk-image boot session.
+6. Phase 5 — Windows guest companion.
+7. Phase 6 — RemoteApp and application integration.
+8. Phase 7 — optional features.
 9. Phase 8 — packaging and release readiness.
 10. Phase 9 — beta and stable release.
 
