@@ -3,7 +3,9 @@
 //! This crate deliberately contains no GTK or libvirt calls. The GTK main
 //! thread can consume snapshots while a worker performs backend operations.
 
-use winmode_core::{VmAction, VmState, VmStatus};
+use std::{sync::mpsc::{self, Receiver, Sender, TryRecvError}, thread::{self, JoinHandle}, time::Duration};
+
+use winmode_core::{VmAction, VmBackend, VmError, VmManager, VmState, VmStatus};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ActionAvailability {
@@ -105,6 +107,142 @@ impl DashboardState {
     }
 }
 
+
+/// Events delivered to the GTK main thread by the background VM worker.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ControllerEvent {
+    Snapshot(DashboardState),
+    OperationStarted(VmAction),
+    OperationFinished {
+        action: VmAction,
+        result: Result<(), VmError>,
+    },
+}
+
+enum ControllerCommand {
+    Refresh,
+    Perform(VmAction),
+}
+
+/// A single-owner worker for blocking VM operations.
+///
+/// The backend and manager live entirely on the worker thread. The UI sends
+/// commands and polls events from its main loop; it never calls libvirt itself.
+pub struct VmController {
+    commands: Option<Sender<ControllerCommand>>,
+    events: Receiver<ControllerEvent>,
+    worker: Option<JoinHandle<()>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ControllerUnavailable;
+
+impl VmController {
+    pub fn spawn<B>(backend: B) -> Self
+    where
+        B: VmBackend + Send + 'static,
+    {
+        let (command_tx, command_rx) = mpsc::channel();
+        let (event_tx, event_rx) = mpsc::channel();
+        let worker = thread::Builder::new()
+            .name("tomos-winmode-vm-worker".into())
+            .spawn(move || worker_loop(VmManager::new(backend), command_rx, event_tx))
+            .expect("failed to start TomOS Windows Mode VM worker");
+
+        Self {
+            commands: Some(command_tx),
+            events: event_rx,
+            worker: Some(worker),
+        }
+    }
+
+    pub fn refresh(&self) -> Result<(), ControllerUnavailable> {
+        self.send(ControllerCommand::Refresh)
+    }
+
+    pub fn perform(&self, action: VmAction) -> Result<(), ControllerUnavailable> {
+        self.send(ControllerCommand::Perform(action))
+    }
+
+    fn send(&self, command: ControllerCommand) -> Result<(), ControllerUnavailable> {
+        self.commands
+            .as_ref()
+            .ok_or(ControllerUnavailable)?
+            .send(command)
+            .map_err(|_| ControllerUnavailable)
+    }
+
+    /// Non-blocking event retrieval, suitable for a GLib main-loop tick.
+    pub fn try_recv(&self) -> Result<ControllerEvent, TryRecvError> {
+        self.events.try_recv()
+    }
+
+    /// Optional blocking retrieval for tests and non-GTK front ends.
+    pub fn recv_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<ControllerEvent, mpsc::RecvTimeoutError> {
+        self.events.recv_timeout(timeout)
+    }
+
+    /// Close the command channel and wait for the worker to finish.
+    pub fn shutdown(mut self) {
+        self.commands.take();
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+impl Drop for VmController {
+    fn drop(&mut self) {
+        self.commands.take();
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+fn worker_loop<B: VmBackend>(
+    manager: VmManager<B>,
+    commands: Receiver<ControllerCommand>,
+    events: Sender<ControllerEvent>,
+) {
+    let _ = events.send(ControllerEvent::Snapshot(DashboardState::from_result(
+        manager.status(),
+    )));
+
+    while let Ok(command) = commands.recv() {
+        match command {
+            ControllerCommand::Refresh => {
+                let state = DashboardState::from_result(manager.status());
+                if events.send(ControllerEvent::Snapshot(state)).is_err() {
+                    break;
+                }
+            }
+            ControllerCommand::Perform(action) => {
+                if events.send(ControllerEvent::OperationStarted(action)).is_err() {
+                    break;
+                }
+                let result = manager.perform(action);
+                if events
+                    .send(ControllerEvent::OperationFinished {
+                        action,
+                        result: result.clone(),
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+                let state = DashboardState::from_result(manager.status());
+                if events.send(ControllerEvent::Snapshot(state)).is_err() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,3 +327,106 @@ mod tests {
         );
     }
 }
+
+    #[derive(Clone)]
+    struct WorkerFake(std::sync::Arc<std::sync::Mutex<VmStatus>>);
+
+    impl WorkerFake {
+        fn new(state: VmState) -> Self {
+            Self(std::sync::Arc::new(std::sync::Mutex::new(VmStatus {
+                domain: "tomos-windows".into(),
+                state,
+                vcpus: Some(4),
+                memory_kib: Some(8 * 1024 * 1024),
+            })))
+        }
+        fn set_state(&self, state: VmState) {
+            self.0.lock().unwrap().state = state;
+        }
+    }
+
+    impl VmBackend for WorkerFake {
+        fn status(&self) -> Result<VmStatus, VmError> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+        fn start(&self) -> Result<(), VmError> {
+            self.set_state(VmState::Starting);
+            Ok(())
+        }
+        fn pause(&self) -> Result<(), VmError> {
+            self.set_state(VmState::Paused);
+            Ok(())
+        }
+        fn resume(&self) -> Result<(), VmError> {
+            self.set_state(VmState::Running);
+            Ok(())
+        }
+        fn save(&self) -> Result<(), VmError> {
+            self.set_state(VmState::Saved);
+            Ok(())
+        }
+        fn shutdown(&self) -> Result<(), VmError> {
+            self.set_state(VmState::ShuttingDown);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn worker_emits_initial_snapshot_and_operation_result() {
+        let controller = VmController::spawn(WorkerFake::new(VmState::Running));
+        let first = controller.recv_timeout(Duration::from_secs(1)).unwrap();
+        assert!(matches!(
+            first,
+            ControllerEvent::Snapshot(DashboardState::Ready(ref snapshot))
+                if snapshot.state == VmState::Running
+        ));
+
+        controller.perform(VmAction::Pause).unwrap();
+        assert_eq!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::OperationStarted(VmAction::Pause)
+        );
+        assert_eq!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::OperationFinished {
+                action: VmAction::Pause,
+                result: Ok(())
+            }
+        );
+        assert!(matches!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::Snapshot(DashboardState::Ready(ref snapshot))
+                if snapshot.state == VmState::Paused
+        ));
+        controller.shutdown();
+    }
+
+    #[test]
+    fn worker_reports_invalid_actions_without_mutating_vm() {
+        let controller = VmController::spawn(WorkerFake::new(VmState::Defined));
+        let _initial = controller.recv_timeout(Duration::from_secs(1)).unwrap();
+        controller.perform(VmAction::Pause).unwrap();
+
+        assert_eq!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::OperationStarted(VmAction::Pause)
+        );
+        assert!(matches!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::OperationFinished {
+                action: VmAction::Pause,
+                result: Err(VmError::InvalidState {
+                    action: VmAction::Pause,
+                    state: VmState::Defined
+                })
+            }
+        ));
+        assert!(matches!(
+            controller.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ControllerEvent::Snapshot(DashboardState::Ready(ref snapshot))
+                if snapshot.state == VmState::Defined
+        ));
+        controller.shutdown();
+    }
+
+
