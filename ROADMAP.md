@@ -23,7 +23,7 @@ Development will be tracked through milestone releases rather than treating ever
 ### Milestone acceptance gates
 
 - **M0:** architecture, security boundary, supported distributions and GRUB/QEMU boot flow are documented and reviewed. Drafts: [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md). Review and technical confirmation remain open.
-- **M1:** lifecycle operations and failure cases are tested; CLI uses the shared Rust core.
+- **M1:** lifecycle operations and failure cases are tested; CLI uses the shared Rust core. See [M1_IMPLEMENTATION.md](M1_IMPLEMENTATION.md) for API, dependency, test and acceptance specifications.
 - **M2:** a user can manage an existing VM from GTK 4; UI stays responsive and reports failures accurately.
 - **M3:** a clean setup provisions a bootable VM; interrupted setup can be recovered safely.
 - **M4:** the GRUB-selected mode boots the TomOS host, starts the configured VM, attaches its existing disk-image file as a virtual drive and reaches fullscreen Windows. Normal boot and recovery remain available.
@@ -38,6 +38,7 @@ Development will be tracked through milestone releases rather than treating ever
 
 - [System architecture and decisions](ARCHITECTURE.md)
 - [Security and threat model](SECURITY.md)
+- [M1 reliable VM engine specification](M1_IMPLEMENTATION.md)
 
 These documents establish the design baseline; their review sign-off and M1 feasibility spikes are still required before M0 can be closed.
 
