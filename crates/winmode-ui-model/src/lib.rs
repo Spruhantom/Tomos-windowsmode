@@ -247,16 +247,11 @@ impl VmController {
     /// the returned events in order, avoiding a one-event-per-tick backlog.
     pub fn drain_events(&self) -> Vec<ControllerEvent> {
         let mut drained = Vec::new();
-        loop {
-            match self.events.try_recv() {
-                Ok(event) => {
-                    if matches!(event, ControllerEvent::OperationFinished { .. }) {
-                        self.operation_pending.store(false, Ordering::Release);
-                    }
-                    drained.push(event);
-                }
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+        while let Ok(event) = self.events.try_recv() {
+            if matches!(event, ControllerEvent::OperationFinished { .. }) {
+                self.operation_pending.store(false, Ordering::Release);
             }
+            drained.push(event);
         }
         drained
     }
