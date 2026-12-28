@@ -1,30 +1,43 @@
 # M1 — Reliable VM Engine
 
-**Status:** implementation in progress on `feature/m1-native-vm-engine`.  
+**Status:** implementation delivered for review; cross-distribution and host integration gates remain open.  
+**Branch:** `feature/m1-native-vm-engine`  
 **Scope:** shared Rust core, native libvirt adapter and diagnostic CLI only.
 
-## Implemented in this branch
+## Implemented
 
 - Cargo workspace split into `winmode-core`, `winmode-libvirt` and `winmode-cli`.
-- Backend-neutral VM state/action types and typed error taxonomy.
+- Backend-neutral VM states, actions, status model and typed error taxonomy.
 - Lifecycle precondition validation and manager-instance operation serialisation.
 - Fake-backend tests for state labels, valid transitions and invalid operations.
 - Native adapter using official `virt = 0.5.0` bindings.
-- Libvirt domain state mapping, status information and managed-save detection.
-- Native lifecycle calls for start, pause, resume, managed save and graceful shutdown.
-- CLI migrated away from invoking `virsh` subprocesses.
-- Existing commands and `TOMOS_WINMODE_DOMAIN` override retained; `TOMOS_WINMODE_URI` added.
+- Libvirt state mapping, status information, managed-save detection and lifecycle calls.
+- Native libvirt error-code mapping for missing domain, access denial, authentication, timeout and unavailable connection.
+- CLI migrated from `virsh` subprocesses to the shared native VM manager.
+- Existing command names and `TOMOS_WINMODE_DOMAIN` override retained; `TOMOS_WINMODE_URI` added.
 - JSON status output has stable numeric/null resource fields and escaped strings.
+- Isolated `test:///default` integration test enumerates a fixture domain and reads its status when the libvirt test driver is available.
+- Cargo.lock generated and committed for the workspace.
+- CI installs libvirt development headers and runs formatting, workspace tests, Clippy and release build.
 
-## Remaining acceptance work
+## Validation recorded
 
-- [ ] Generate and commit the complete workspace Cargo.lock.
-- [ ] Pass formatting, workspace tests, Clippy and release build in CI.
-- [ ] Confirm native `virt` API compatibility and linking.
-- [ ] Test connection, domain lookup and supported operations with `test:///default`.
-- [ ] Map libvirt error codes explicitly for missing domain, permissions, unavailable daemon and timeout.
-- [ ] Add opt-in real-daemon tests using only disposable domains/disks.
-- [ ] Validate builds on Arch, Fedora and NixOS independently.
+The GitHub Actions run [#22 — Rust checks](https://github.com/Spruhantom/Tomos-windowsmode/actions/runs/52295847874) passed:
+- `cargo generate-lockfile` consistency check
+- `cargo fmt --all -- --check`
+- `cargo test --workspace --locked`
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`
+- `cargo build -p winmode-cli --release --locked`
+
+The test-driver integration test passed in this CI run. This is an isolated libvirt test-driver connection, not a real QEMU/KVM guest test.
+
+## Remaining M1 acceptance work
+
+- [ ] Validate native builds independently on Arch Linux and Fedora.
+- [ ] Validate the NixOS flake build and runtime library discovery.
+- [ ] Add opt-in disposable `qemu:///system` integration tests; never target the user's configured `tomos-windows` domain.
+- [ ] Expand error mapping tests and exercise permission-denied/unavailable-daemon cases.
 - [ ] Agree minimum hardware and supported Windows editions.
+- [ ] Review lifecycle concurrency across multiple CLI processes (the current mutex serialises operations within one manager instance; libvirt remains the cross-process authority).
 
-The `virt` crate wraps the native libvirt C API and requires system development headers/libraries. M1 is not complete until the acceptance work above passes. Never run destructive integration tests against a user's configured `tomos-windows` guest.
+M1 is not marked complete until the remaining host/distribution gates pass. The GTK application, VM provisioning, GRUB boot mode, guest companion and RemoteApp/RDP remain out of scope.
