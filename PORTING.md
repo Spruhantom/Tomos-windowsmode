@@ -27,9 +27,10 @@ Keep the VM-management logic in Rust and separate it from the GTK interface so t
 3. **TomOS GRUB direct-to-Windows mode**
    - Add an optional TomOS GRUB menu entry such as **TomOS Windows Mode**.
    - Selecting it boots the TomOS Linux host with a dedicated boot-mode parameter; it does not boot Windows directly as a bare-metal OS.
-   - After the host kernel and required services start, a narrowly scoped systemd service starts the configured Windows VM and opens its console in a fullscreen, appliance-like session.
+   - After the host kernel and required services start, a narrowly scoped systemd service starts QEMU/KVM and attaches the existing VM disk-image file (for example, QCOW2 or raw) as the guest's virtual hard drive. The disk image remains a VM disk file; it is not converted into a host block device or mounted as a physical Windows disk.
+   - Open the VM console in a fullscreen, appliance-like session so the user sees Windows rather than the normal TomOS desktop. GRUB selects this boot mode; QEMU/KVM starts only after Linux has booted.
    - Keep the normal TomOS boot entry unchanged and provide a clear way to exit the VM session and return to the normal desktop or reboot.
-   - Add a timeout and recovery path if the VM cannot start.
+   - Add a timeout and recovery path if the VM cannot start, the disk image is missing/unavailable, or the guest fails to become ready.
    - Generate GRUB configuration through supported TomOS tooling; never overwrite user boot entries or assume a fixed GRUB configuration path.
    - Preserve disk-encryption prompts, host authentication and normal security controls.
 
@@ -70,8 +71,8 @@ Keep the VM-management logic in Rust and separate it from the GTK interface so t
 
 4. **GRUB boot-mode integration**
    - Design a boot-mode parameter and systemd service that can be selected by a dedicated GRUB entry.
-   - Start the configured VM only after libvirt, storage and required host services are ready.
-   - Launch the VM console fullscreen without requiring the user to open the GTK dashboard first.
+   - Start QEMU/KVM and attach the configured VM disk-image file (QCOW2 or raw) as the guest's virtual hard drive only after libvirt, storage and required host services are ready.
+   - Launch the VM console fullscreen without requiring the user to open the GTK dashboard first; retain the disk image as a normal VM-managed file rather than attempting to boot it directly in GRUB.
    - Add boot timeout, VM-start failure recovery, exit behaviour and a safe default boot path.
    - Test generated GRUB entries and boot-mode handling on Arch, Fedora and NixOS without damaging existing boot configuration.
 
