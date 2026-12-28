@@ -26,8 +26,9 @@ its backend. The UI-facing side communicates with it through channels:
   typed VM errors).
 - The worker refreshes VM status after an operation so the UI does not assume
   that a requested transition has already completed.
-- `try_recv()` provides non-blocking event polling suitable for integration
-  with a GLib main-loop callback; `recv_timeout()` is available for tests and
+- `try_recv()` provides single-event non-blocking polling, while
+  `drain_events()` collects all currently queued events in order during one
+  GLib main-loop callback. `recv_timeout()` is available for tests and
   non-GTK consumers.
 - Shutdown closes the command channel and joins the worker thread.
 - Only one lifecycle operation may be pending at a time. A second request is
@@ -63,8 +64,8 @@ refreshed snapshot as the source of truth for lifecycle state.
 
 Unit tests cover all VM states, busy-state disabling, action lookup, memory
 display conversion, error presentation and connection-state mapping. Worker tests cover the initial
-snapshot, operation start/completion events, refreshed state and invalid
-actions. The PR's Rust checks and Linux platform build workflows passed for
+snapshot, operation start/completion events, refreshed state, invalid
+actions and draining a complete event batch without leaving the busy flag set. The PR's Rust checks and Linux platform build workflows passed for
 the merged commit.
 
 ## Next M2 work
