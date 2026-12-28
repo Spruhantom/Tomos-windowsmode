@@ -16,7 +16,7 @@
 - CLI migrated from `virsh` subprocesses to the shared native VM manager.
 - Existing command names and `TOMOS_WINMODE_DOMAIN` override retained; `TOMOS_WINMODE_URI` added.
 - JSON status output has stable numeric/null resource fields and escaped strings.
-- Isolated `test:///default` integration test enumerates a fixture domain and reads its status when the libvirt test driver is available.
+- Isolated `test:///default` integration test creates a disposable fixture domain and exercises start, pause, resume and graceful shutdown when the libvirt test driver is available.
 - Cargo.lock generated and committed for the workspace.
 - CI installs libvirt development headers and runs formatting, workspace tests, Clippy and release build.
 
@@ -29,7 +29,7 @@ The GitHub Actions run [#22 — Rust checks](https://github.com/Spruhantom/Tomos
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - `cargo build -p winmode-cli --release --locked`
 
-The test-driver integration test passed in this CI run. This is an isolated libvirt test-driver connection, not a real QEMU/KVM guest test.
+The disposable test-driver lifecycle integration test passed in CI, including start, pause, resume and graceful shutdown. This uses libvirt's isolated test driver, not a real QEMU/KVM guest.
 
 ## Remaining M1 acceptance work
 
