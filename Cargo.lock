@@ -218,3 +218,10 @@ dependencies = [
  "virt",
  "winmode-core",
 ]
+
+[[package]]
+name = "winmode-ui-model"
+version = "0.2.0"
+dependencies = [
+ "winmode-core",
+]
