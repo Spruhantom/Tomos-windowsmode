@@ -422,7 +422,10 @@ mod worker_tests {
 
         controller.perform(VmAction::Pause).unwrap();
         assert!(controller.is_busy());
-        assert_eq!(controller.perform(VmAction::Resume), Err(ControllerError::Busy));
+        assert_eq!(
+            controller.perform(VmAction::Resume),
+            Err(ControllerError::Busy)
+        );
         assert_eq!(
             controller.recv_timeout(Duration::from_secs(1)).unwrap(),
             ControllerEvent::OperationStarted(VmAction::Pause)
