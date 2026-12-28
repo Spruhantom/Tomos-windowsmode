@@ -1,24 +1,32 @@
-# TomOS Windows Mode — Rust port
+# TomOS Windows Mode
 
-This branch starts the TomOS-native Rust implementation of the Windows Mode manager and its KDE Plasma 6 widget.
+TomOS Windows Mode is being developed as a native **Rust + GTK 4** companion for running and integrating a Windows virtual machine on Linux. The virtualisation backend is **QEMU/KVM with libvirt**.
 
-## Architecture
+The project is currently an early Rust CLI prototype. The GTK desktop application, VM provisioning, GRUB-selected VM session and Windows guest/application integration are planned milestones, not completed features.
 
-- **Rust manager:** `tomos-winmode` is the host-side command-line control and status application. It talks to the system libvirt daemon through the `virsh` client.
-- **Plasma 6 widget:** a small QML applet displays the Rust manager's status and exposes VM lifecycle controls. Plasma 6 applets use KDE's QML/KPackage interface; VM management logic is Rust, while QML remains the native Plasma presentation layer.
-- **Virtualisation:** QEMU/KVM + libvirt. Windows application-window forwarding still requires a compatible RemoteApp/RDP implementation and guest-side helper; those pieces are not yet ported from the upstream Python/C# code.
-- **Distributions:** Arch Linux (PKGBUILD), Fedora (RPM spec), and NixOS (flake).
+## Product direction
 
-## Build
+- **Rust core:** shared VM-management library and diagnostic CLI.
+- **GTK 4 desktop app:** the planned primary graphical interface for VM status, lifecycle controls, setup and Windows application integration.
+- **Virtualisation:** QEMU/KVM + libvirt.
+- **GRUB Windows Mode:** an optional boot entry starts TomOS in a dedicated boot mode. After the Linux kernel and required host services start, QEMU/KVM launches the Windows VM and attaches its existing QCOW2 or raw disk-image file as the guest's virtual hard drive. The VM console opens fullscreen, without showing the normal TomOS desktop first.
+- **Distributions:** Arch Linux, Fedora and NixOS.
+- **No Plasma widget:** KDE Plasma applet/QML work is out of scope. The GTK 4 application is the planned desktop interface.
+
+> GRUB does not boot a QCOW2/raw VM image itself. Linux and KVM/QEMU must start first; QEMU then attaches the image to the guest. This mode provides an appliance-like direct-to-Windows experience while retaining the VM disk image and virtual hardware.
+
+## Current implementation
+
+The existing Rust CLI manages an already-defined libvirt domain through the `virsh` client.
 
 ```sh
 cargo build --release --locked
 cargo test --locked
 ```
 
-No third-party Rust crates are required. Runtime use requires `virsh` and permission to access `qemu:///system`.
+Runtime use currently requires `virsh` and permission to access `qemu:///system`.
 
-## Commands
+Available commands:
 
 ```sh
 tomos-winmode status
@@ -30,26 +38,38 @@ tomos-winmode save
 tomos-winmode shutdown
 ```
 
-The default libvirt domain is `tomos-windows`. Override it with `TOMOS_WINMODE_DOMAIN`. The current implementation controls an already-defined libvirt domain; it does not yet create the VM, install Windows, configure RemoteApp, or provision a guest.
+The default libvirt domain is `tomos-windows`. Override it with `TOMOS_WINMODE_DOMAIN`.
 
-## Packaging
+**Not implemented yet:** GTK 4 GUI, VM creation/provisioning, Windows installation wizard, GRUB boot integration, automatic fullscreen VM session, Windows guest companion, application discovery and RemoteApp/RDP forwarding.
+
+## Delivery milestones
+
+Development is tracked through milestone IDs M0–M8. Each milestone has a demonstrable outcome and acceptance gate. A milestone is only complete after its acceptance criteria pass.
+
+| Milestone | Target |
+|---|---|
+| **M0 — Architecture locked** | Architecture, threat model and boot flow agreed |
+| **M1 — Reliable VM engine** | Tested Rust VM core and diagnostic CLI |
+| **M2 — Desktop controller MVP** | GTK 4 dashboard manages an existing VM |
+| **M3 — Windows VM setup** | Guided VM provisioning and installation |
+| **M4 — Boot straight into the VM session** | GRUB boot mode launches the existing VM disk image in a fullscreen session |
+| **M5 — Guest integration** | Authenticated Windows guest companion |
+| **M6 — Windows apps on Linux** | Application discovery and RemoteApp/RDP integration |
+| **M7 — Feature-complete packages** | Optional integrations and validated Arch/Fedora/NixOS packaging |
+| **M8 — Stable release** | Real-hardware validation, security review and stable release |
+
+See [ROADMAP.md](ROADMAP.md) for deliverables and acceptance criteria, and [PORTING.md](PORTING.md) for the technical architecture and implementation plan.
+
+## Packaging status
+
+Initial packaging work exists for:
 
 - Arch Linux: `packaging/arch/PKGBUILD`
 - Fedora: `packaging/fedora/tomos-winmode.spec`
-- NixOS: `nix build .#default`
+- NixOS: `flake.nix`
 
-These are initial packaging recipes. Their dependency names and runtime integration still need validation on each target distribution. The Arch recipe uses a release tarball; replace its skipped checksum with the checksum of the published release before distributing packages.
+These recipes are preliminary and require validation on their target distributions. They should not be considered production-ready packages.
 
-## Plasma widget
+## Upstream provenance
 
-Install the applet under `/usr/share/plasma/plasmoids/org.tomos.winmode`, then add **TomOS Windows Mode** from Plasma's widget picker. It expects `tomos-winmode` in PATH and a working Plasma 6 session.
-
-## Remaining milestones
-
-1. Implement VM provisioning and safe first-run Windows installation.
-2. Port app discovery, per-window RDP/RemoteApp routing and guest agent from Python/C# to Rust.
-3. Add robust status/action IPC, polkit authorisation and least-privilege service integration. The current CLI uses the user's existing libvirt permissions.
-4. Test against a real libvirt daemon and Windows guest.
-5. Verify packaging on Arch, Fedora and NixOS.
-
-Upstream inspiration and provenance: Wild OS Windows Mode, https://github.com/wildorigins/wildos. The original widget is QML and its edge-widget integration is C++/QML; this port keeps the Plasma-required QML surface while moving VM management into Rust.
+This project was initially extracted from [Wild OS Windows Mode](https://github.com/wildorigins/wildos). See [UPSTREAM.md](UPSTREAM.md) for provenance and licensing information. TomOS Windows Mode does not include Windows or grant a Windows licence.
