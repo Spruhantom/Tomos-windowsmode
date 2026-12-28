@@ -1,7 +1,7 @@
 pkgname=tomos-winmode
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='TomOS Windows Mode VM manager for Linux'
+pkgdesc='TomOS Windows Mode native libvirt VM manager'
 arch=('x86_64')
 url='https://github.com/Spruhantom/Tomos-windowsmode'
 license=('GPL-3.0-or-later')
@@ -12,7 +12,7 @@ sha256sums=('SKIP')
 
 build() {
   cd "${srcdir}/Tomos-windowsmode-${pkgver}"
-  cargo build --release --locked
+  cargo build -p winmode-cli --release --locked
 }
 
 package() {
