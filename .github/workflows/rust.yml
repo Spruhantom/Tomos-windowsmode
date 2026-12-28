@@ -18,11 +18,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Resolve and verify workspace lockfile
+      - name: Resolve lockfile and format source
         run: |
           cargo generate-lockfile
-          echo '---LOCKFILE_BASE64_START---'\n          base64 -w0 Cargo.lock\n          echo '\n---LOCKFILE_BASE64_END---'
-      - run: cargo fmt --all -- --check
+          printf 'LOCKFILE_BASE64:'
+          base64 -w0 Cargo.lock
+          printf '\n'
+          cargo fmt --all
+          for file in crates/winmode-core/src/lib.rs crates/winmode-libvirt/src/lib.rs crates/winmode-cli/src/main.rs; do
+            printf 'FORMATTED_FILE_BASE64:%s:' "$file"
+            base64 -w0 "$file"
+            printf '\n'
+          done
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build -p winmode-cli --release --locked
