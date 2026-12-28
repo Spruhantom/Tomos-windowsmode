@@ -4,6 +4,36 @@
 
 **Status:** Planning baseline. All phases below are proposed; none of the future milestones should be treated as completed until their exit criteria are met.
 
+## Delivery milestones
+
+Development will be tracked through milestone releases rather than treating every roadmap phase as a release. Each milestone has a concrete demo target and an acceptance gate. A milestone is only complete when its acceptance criteria pass; documentation, mock-ups and partial implementations do not count as completion.
+
+| Milestone | Target outcome | Roadmap phases |
+|---|---|---|
+| **M0 — Architecture locked** | Agreed Rust/GTK architecture, threat model, VM configuration and boot-mode design | Phase 0 |
+| **M1 — Reliable VM engine** | Tested Rust VM core and working diagnostic CLI | Phase 1 |
+| **M2 — Desktop controller MVP** | GTK 4 dashboard can manage an existing Windows VM | Phase 2 |
+| **M3 — Windows VM setup** | Guided provisioning creates and boots a Windows VM | Phase 3 |
+| **M4 — Boot straight into the VM session** | GRUB entry starts TomOS in appliance mode, attaches the existing QCOW2/raw disk image through QEMU/KVM and opens fullscreen Windows | Phase 4 |
+| **M5 — Guest integration** | Authenticated Windows guest helper reports health and capabilities | Phase 5 |
+| **M6 — Windows apps on Linux** | Windows applications can be discovered and launched through RemoteApp/RDP, with full-desktop fallback | Phase 6 |
+| **M7 — Feature-complete packages** | Optional integrations, distribution packages, safe GRUB integration and upgrade paths are validated | Phases 7–8 |
+| **M8 — Stable release** | Real-hardware validation, security review, documentation and release candidates completed | Phase 9 |
+
+### Milestone acceptance gates
+
+- **M0:** architecture, security boundary, supported distributions and GRUB/QEMU boot flow are documented and reviewed.
+- **M1:** lifecycle operations and failure cases are tested; CLI uses the shared Rust core.
+- **M2:** a user can manage an existing VM from GTK 4; UI stays responsive and reports failures accurately.
+- **M3:** a clean setup provisions a bootable VM; interrupted setup can be recovered safely.
+- **M4:** the GRUB-selected mode boots the TomOS host, starts the configured VM, attaches its existing disk-image file as a virtual drive and reaches fullscreen Windows. Normal boot and recovery remain available.
+- **M5:** host and guest authenticate, reject unauthorised requests and pass compatibility tests.
+- **M6:** supported applications launch reliably; reconnect and full-desktop fallback are tested.
+- **M7:** Arch, Fedora and NixOS install, upgrade and removal paths pass; optional features remain permission-controlled.
+- **M8:** end-to-end real-hardware tests pass and no critical/high security issue remains open.
+
+**Tracking rule:** use milestone IDs (M0–M8) in issues, pull requests, release notes and progress reports. Keep each milestone's work split into small, reviewable tasks. Do not start a later milestone's dependent work until the earlier milestone's acceptance gate is met, unless the dependency is explicitly documented.
+
 ## Product principles
 
 - Rust owns VM management, host integration, provisioning logic and the reusable application core.
