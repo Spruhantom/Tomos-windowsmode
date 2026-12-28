@@ -49,14 +49,14 @@ import xml.etree.ElementTree as ET
 root = ET.parse(sys.stdin).getroot()
 for guest in root.findall("./guest"):
     arch = guest.find("arch")
-    if arch is None:
+    if arch is None or arch.get("name") != "x86_64":
         continue
     emulator = arch.find("./domain[@type=\"kvm\"]/emulator")
     if emulator is not None and emulator.text:
         print(emulator.text)
         break
 ')"
-if [[ -z "$EMULATOR" || ! -x "$EMULATOR" ]]; then
+if [[ ! "$EMULATOR" =~ ^/[A-Za-z0-9_./+-]+$ ]] || [[ ! -x "$EMULATOR" ]]; then
   echo "Could not find an executable KVM QEMU emulator in libvirt capabilities." >&2
   exit 1
 fi
