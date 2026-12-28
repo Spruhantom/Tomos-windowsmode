@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Authors": [{ "Name": "TomOS contributors" }],
+    "Category": "System Information",
+    "Description": "Shows and controls the TomOS Windows virtual machine",
+    "Icon": "windows",
+    "Id": "org.tomos.winmode",
+    "License": "GPL-3.0-or-later",
+    "Name": "TomOS Windows Mode",
+    "Version": "0.1.0"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

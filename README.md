@@ -1,40 +1,55 @@
-# TomOS Windows Mode
+# TomOS Windows Mode — Rust port
 
-Standalone extraction of the Windows application integration subsystem from [Wild OS](https://github.com/wildorigins/wildos), prepared as the starting point for a TomOS-native implementation.
+This branch starts the TomOS-native Rust implementation of the Windows Mode manager and its KDE Plasma 6 widget.
 
-**Status: upstream source imported; TomOS port and runtime validation are not yet complete.** This repository is not an installable or production-ready TomOS feature yet.
+## Architecture
 
-## What is included
+- **Rust manager:** `tomos-winmode` is the host-side command-line control and status application. It talks to the system libvirt daemon through the `virsh` client.
+- **Plasma 6 widget:** a small QML applet displays the Rust manager's status and exposes VM lifecycle controls. Plasma 6 applets use KDE's QML/KPackage interface; the VM management logic is Rust, while the QML file is the native Plasma presentation layer.
+- **Virtualisation:** QEMU/KVM + libvirt. Windows application-window forwarding still requires a compatible RemoteApp/RDP implementation and guest-side helper; those pieces are not yet ported from the upstream Python/C# code.
+- **Distributions:** Arch Linux (PKGBUILD), Fedora (RPM spec), and NixOS (flake).
 
-The source snapshot lives in [`upstream/wildos-winmode/`](upstream/wildos-winmode/) and contains the upstream Windows-mode host service and per-user agent, command-line tools, QEMU/libvirt integration, FreeRDP RemoteApp support, Windows guest helper, setup wizard, system integration files and Debian packaging metadata.
-
-The design runs a licensed Windows guest in a QEMU/KVM virtual machine and presents Windows applications as individual desktop windows. It is not Wine.
-
-## Planned TomOS direction
-
-- Keep the virtual machine isolated behind QEMU/KVM and libvirt.
-- Provide individual Windows application windows through FreeRDP RemoteApp.
-- Add TomOS-native configuration, status UI and desktop/taskbar integration.
-- Support pause, save, resume, restart and shutdown.
-- Add opt-in shared folders, USB, printer, camera/microphone and graphics passthrough.
-- Target TomOS Linux editions first; distro-specific packaging will follow.
-
-## Current limitations
-
-The imported source still contains Wild OS-specific service names, paths, package names, desktop integration and runtime dependencies. The upstream Debian package also depends on Wild OS components such as `wildos-ui` and `wildos-rdp`. **Do not install the upstream package on TomOS as-is.**
-
-The first porting work is documented in [PORTING.md](PORTING.md). No Windows image or licence key is included. You must provide your own valid Windows licence and installation media.
-
-## Build and checks
-
-The upstream Debian package metadata and CMake setup are retained under `upstream/wildos-winmode/`. A successful build in the original Wild OS environment does not establish TomOS compatibility. Run the syntax check with:
+## Build
 
 ```sh
-make check
+cargo build --release --locked
+cargo test --locked
 ```
 
-Package builds are intentionally not advertised as supported until the Wild OS-specific dependencies have been replaced.
+The Rust manager intentionally has no third-party Rust crates at this stage. It requires `virsh` and access to `qemu:///system`.
 
-## Upstream and licence
+## Commands
 
-This project is derived from Wild OS Windows Mode, Copyright Wild OS contributors, and is distributed under GPL-3.0-or-later. See [LICENSE](LICENSE) and [UPSTREAM.md](UPSTREAM.md). TomOS Windows Mode is an independent community fork and is not affiliated with or endorsed by Wild Origins.
+```sh
+tomos-winmode status
+tomos-winmode status --json
+tomos-winmode start
+tomos-winmode pause
+tomos-winmode resume
+tomos-winmode save
+tomos-winmode shutdown
+```
+
+The default libvirt domain is `tomos-windows`. Override it with `TOMOS_WINMODE_DOMAIN`. The current implementation controls an already-defined libvirt domain; it does not yet create the VM, install Windows, configure RemoteApp, or provision a guest.
+
+## Install packaging
+
+- Arch: `packaging/arch/PKGBUILD`
+- Fedora: `packaging/fedora/tomos-winmode.spec`
+- NixOS: `nix build .#default`
+
+The package recipes are initial integration targets and still require distro-specific dependency validation. The Arch PKGBUILD uses a release tarball and should have its source checksum replaced with the published release checksum before production use.
+
+## Plasma widget
+
+Install the applet under `/usr/share/plasma/plasmoids/org.tomos.winmode`, then add **TomOS Windows Mode** from Plasma's widget picker. It expects `tomos-winmode` in PATH and a working Plasma 6 installation.
+
+## Current limitations / next milestones
+
+1. Implement VM provisioning and safe first-run Windows installation.
+2. Port upstream app discovery, per-window RDP/RemoteApp routing and guest agent from Python/C# to Rust.
+3. Add robust status/action IPC, polkit authorisation and least-privilege service integration. The current CLI uses the user's existing libvirt permissions.
+4. Add integration tests against a real libvirt daemon and Windows guest.
+5. Verify packaging on Arch, Fedora and NixOS; no CI or hardware validation is claimed yet.
+
+Upstream inspiration and source provenance: Wild OS Windows Mode, https://github.com/wildorigins/wildos. The original widget is QML and the original edge-widget integration is C++/QML; this port keeps the Plasma-required QML surface while moving VM management into Rust.
