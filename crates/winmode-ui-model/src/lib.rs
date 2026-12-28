@@ -538,28 +538,41 @@ mod worker_tests {
         let deadline = std::time::Instant::now() + Duration::from_secs(1);
         let events = loop {
             let events = controller.drain_events();
-            if events.iter().any(|event| {
-                matches!(event, ControllerEvent::OperationFinished { .. })
-            }) {
+            if events
+                .iter()
+                .any(|event| matches!(event, ControllerEvent::OperationFinished { .. }))
+            {
                 break events;
             }
-            assert!(std::time::Instant::now() < deadline, "worker did not finish");
+            assert!(
+                std::time::Instant::now() < deadline,
+                "worker did not finish"
+            );
             thread::sleep(Duration::from_millis(5));
         };
 
         assert!(matches!(events.first(), Some(ControllerEvent::Snapshot(_))));
+        assert!(events
+            .iter()
+            .any(|event| { matches!(event, ControllerEvent::OperationStarted(VmAction::Pause)) }));
         assert!(events.iter().any(|event| {
-            matches!(event, ControllerEvent::OperationStarted(VmAction::Pause))
+            matches!(
+                event,
+                ControllerEvent::OperationFinished {
+                    action: VmAction::Pause,
+                    result: Ok(())
+                }
+            )
         }));
-        assert!(events.iter().any(|event| {
-            matches!(event, ControllerEvent::OperationFinished {
-                action: VmAction::Pause,
-                result: Ok(())
-            })
-        }));
-        assert!(matches!(events.last(), Some(ControllerEvent::Snapshot(
-            DashboardState::Ready(DashboardSnapshot { state: VmState::Paused, .. })
-        ))));
+        assert!(matches!(
+            events.last(),
+            Some(ControllerEvent::Snapshot(DashboardState::Ready(
+                DashboardSnapshot {
+                    state: VmState::Paused,
+                    ..
+                }
+            )))
+        ));
         assert!(!controller.is_busy());
         assert!(controller.drain_events().is_empty());
         controller.shutdown();
