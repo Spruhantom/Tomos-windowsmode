@@ -6,30 +6,22 @@ on:
   pull_request:
     paths: ["src/**", "crates/**", "apps/**", "tests/**", "build.rs", "Cargo.toml", "Cargo.lock", ".github/workflows/**"]
 
-permissions:
-  contents: write
-
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-      - name: Install libvirt development headers\n        run: |\n          sudo apt-get update\n          sudo apt-get install --yes libvirt-dev pkg-config\n      - uses: dtolnay/rust-toolchain@stable
+      - name: Install libvirt development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libvirt-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Generate and commit workspace lockfile
-        if: github.event_name == 'push'
+      - name: Resolve and verify workspace lockfile
         run: |
           cargo generate-lockfile
-          if ! git diff --quiet -- Cargo.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Cargo.lock
-            git commit -m "build: update Cargo.lock for M1 workspace"
-            git push
-          fi
+          git diff --exit-code -- Cargo.lock
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
