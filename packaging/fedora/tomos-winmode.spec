@@ -14,7 +14,7 @@ Requires:       libvirt-client
 Rust-based manager for a Windows virtual machine on Linux using libvirt.
 
 %prep
-%autosetup -n TomOS-windowsmode-%{version}
+%autosetup -n Tomos-windowsmode-%{version}
 
 %build
 cargo build --release --locked
